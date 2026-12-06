@@ -1,21 +1,142 @@
 @import "tailwindcss";
 
-/* AeroNexus theme tokens (usable as bg-navy, text-accent, border-danger, ...) */
+/* `dark:` utilities follow the saved theme attribute, not only the OS. */
+@custom-variant dark ([data-theme="dark"] &);
+
+/*
+  AeroNexus design tokens.
+  Light is the default; [data-theme="dark"] flips the same semantic names, so
+  every utility (bg-canvas, text-ink, border-line, ...) adapts at runtime.
+*/
 @theme {
-  --color-navy: #0a1628;
-  --color-navy-soft: #1e2d4a;
-  --color-accent: #3b82f6;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
-  --color-success: #10b981;
-  /* 4.9:1 on --color-navy; #64748b was 3.8:1 and failed WCAG AA for small text. */
-  --color-muted: #7c8aa3;
+  --radius-shell: 26px;
+  --radius-card: 18px;
+  --radius-ctl: 11px;
+  --radius-xs2: 10px;
+  --indent-step: 20px;
+
+  --color-backdrop: #ece2d2;
+  --color-canvas: #f6f1e8;
+  --color-surface: #fffdf8;
+  --color-surface-2: #ece1cd;
+  --color-surface-3: #e0d3bc;
+
+  --color-line: #e3d8c6;
+  --color-line-strong: #d3c4ae;
+
+  --color-ink: #2a241d;
+  --color-ink-muted: #6b5f4f;
+  --color-ink-subtle: #675b4c;
+  /* Alias kept so existing text-muted usages stay theme-aware. */
+  --color-muted: #675b4c;
+
+  --color-accent: #8a6a45;
+  --color-on-solid: #fbf7f0;
+
+  --color-success: #4e6b47;
+  --color-warning: #8d6415;
+  --color-danger: #9d4436;
+
+  --shadow-card: 0 1px 2px rgba(80, 63, 42, 0.05), 0 10px 28px -14px rgba(80, 63, 42, 0.16);
+  --shadow-pop: 0 2px 6px rgba(58, 45, 30, 0.08), 0 24px 60px -24px rgba(58, 45, 30, 0.28);
+}
+
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-backdrop: #100d0a;
+  --color-canvas: #17130f;
+  --color-surface: #201a15;
+  --color-surface-2: #2a231c;
+  --color-surface-3: #342b22;
+
+  --color-line: #3a3129;
+  --color-line-strong: #4a3f34;
+
+  --color-ink: #f0e8dc;
+  --color-ink-muted: #c4b5a1;
+  --color-ink-subtle: #a3937f;
+  --color-muted: #a3937f;
+
+  --color-accent: #c9a883;
+  --color-on-solid: #1c1712;
+
+  --color-success: #9ab58c;
+  --color-warning: #e0b072;
+  --color-danger: #e0928a;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 30px -16px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 2px 8px rgba(0, 0, 0, 0.45), 0 28px 64px -24px rgba(0, 0, 0, 0.7);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--color-navy);
-  color: #e2e8f0;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Recharts reads these, so charts follow the active theme without JS. */
+.recharts-cartesian-grid line {
+  stroke: var(--color-line);
+}
+
+/* Single-series bar charts take the theme accent instead of Recharts blue. */
+.recharts-bar-rectangles path {
+  fill: var(--color-accent);
+}
+
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: var(--color-line);
+}
+
+.recharts-cartesian-axis-tick text {
+  fill: var(--color-ink-subtle);
+}
+
+.recharts-tooltip-item,
+.recharts-tooltip-item-name,
+.recharts-tooltip-item-value {
+  color: var(--color-ink) !important;
+}
+
+.recharts-tooltip-label {
+  color: var(--color-ink-muted) !important;
+}
+
+/*
+  Circular theme reveal. The default root cross-fade is disabled and the new
+  snapshot is clipped to a growing circle from the toggle's origin.
+*/
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Cascade trees get less indentation per level on narrow screens. */
+@media (max-width: 640px) {
+  :root {
+    --indent-step: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
 }

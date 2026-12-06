@@ -26,13 +26,13 @@ const IDLE_RUN = { busy: false, error: null, message: null };
 function StepCell({ index, title, helper, status, action, run }) {
   const shell =
     status === "done"
-      ? "border-success/40 bg-success/5"
+      ? "border-success/45 bg-surface"
       : status === "next"
         ? "border-accent/60 bg-accent/5"
-        : "border-navy-soft";
+        : "border-line";
 
   return (
-    <div className={`flex flex-col rounded-lg border p-4 ${shell}`}>
+    <div className={`flex flex-col rounded-card border p-4 ${shell}`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
           Step {index}
@@ -51,7 +51,7 @@ function StepCell({ index, title, helper, status, action, run }) {
           </Badge>
         )}
       </div>
-      <p className="mt-1 text-sm font-medium text-slate-100">{title}</p>
+      <p className="mt-1 text-sm font-medium text-ink">{title}</p>
       <p className="mt-1 text-xs leading-relaxed text-muted">{helper}</p>
       <div className="mt-3">{action}</div>
       {run?.message && (
@@ -139,7 +139,7 @@ export default function DisruptionDetail() {
           ← Back to disruptions
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold text-white">
+          <h1 className="text-2xl font-semibold text-ink">
             Disruption #{disruption.id}
           </h1>
           <SeverityBadge severity={disruption.severity} />
@@ -150,7 +150,7 @@ export default function DisruptionDetail() {
             {disruption.status}
           </Badge>
         </div>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-ink-muted">
           {disruption.flight_number ? (
             <>
               <Link
@@ -242,7 +242,7 @@ export default function DisruptionDetail() {
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-base font-semibold text-white">Agent findings</h2>
+          <h2 className="text-base font-semibold text-ink">Agent findings</h2>
           <p className="text-xs text-muted">
             {analysis.analyzed
               ? `${analysis.agent_count} findings · last run ${formatDateTime(analysis.last_run_at)} IST`
@@ -282,7 +282,7 @@ export default function DisruptionDetail() {
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-base font-semibold text-white">Recovery plan</h2>
+          <h2 className="text-base font-semibold text-ink">Recovery plan</h2>
           <p className="text-xs text-muted">
             {analysis.analyzed
               ? "Groq LLM when configured, deterministic fallback otherwise."
@@ -320,8 +320,8 @@ export default function DisruptionDetail() {
         )}
       </section>
 
-      <section className="rounded-lg border border-navy-soft p-5">
-        <h2 className="text-base font-semibold text-white">
+      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
+        <h2 className="text-base font-semibold text-ink">
           Simulated notifications ({data.notifications.length})
         </h2>
         {data.notifications.length === 0 ? (
@@ -332,7 +332,7 @@ export default function DisruptionDetail() {
         ) : (
           <ul className="mt-3 space-y-2 text-sm">
             {data.notifications.map((notification) => (
-              <li key={notification.id} className="text-slate-300">
+              <li key={notification.id} className="text-ink-muted">
                 {/* The stored message already starts with the [SIMULATED] label. */}
                 {notification.message}
               </li>

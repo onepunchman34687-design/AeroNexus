@@ -1,13 +1,14 @@
 import { useState } from "react";
+import Badge from "./Badge";
 import { formatDateTime } from "../utils/format";
 
-const STATUS_STYLES = {
-  NORMAL: "border-success/40 bg-success/10 text-success",
-  WARNING: "border-warning/40 bg-warning/10 text-warning",
-  CRITICAL: "border-danger/40 bg-danger/10 text-danger",
-  ERROR: "border-slate-500/40 bg-slate-500/10 text-slate-300",
-  GENERATED: "border-accent/40 bg-accent/10 text-accent",
-  PENDING: "border-accent/40 bg-accent/10 text-accent",
+const STATUS_TONES = {
+  NORMAL: "success",
+  WARNING: "warning",
+  CRITICAL: "danger",
+  ERROR: "neutral",
+  GENERATED: "accent",
+  PENDING: "accent",
 };
 
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
@@ -53,47 +54,45 @@ export default function AgentCard({
   const hasDetails = details && Object.keys(details).length > 0;
 
   return (
-    <div className="rounded-lg border border-navy-soft">
+    <div className="rounded-card border border-line bg-surface shadow-card">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-navy-soft/40"
+        className="flex w-full flex-wrap items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-surface-2/70"
       >
         <span aria-hidden className="text-lg">
           {icon}
         </span>
-        <span className="font-medium text-slate-100">{agent}</span>
-        <span
-          className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[status] ?? STATUS_STYLES.PENDING}`}
-        >
-          {status}
-        </span>
+        <span className="font-medium text-ink">{agent}</span>
+        <Badge tone={STATUS_TONES[status] ?? "accent"}>{status}</Badge>
         {severity && (
-          <span className="text-xs capitalize text-muted">{severity} severity</span>
+          <span className="text-xs capitalize text-ink-subtle">
+            {severity} severity
+          </span>
         )}
-        <span className="ml-auto flex items-center gap-3 text-xs text-muted">
+        <span className="ml-auto flex items-center gap-3 text-xs text-ink-subtle">
           {badge && (
-            <span className="rounded border border-navy-soft px-2 py-0.5 font-semibold tracking-wide">
+            <Badge tone="neutral" size="xs">
               {badge}
-            </span>
+            </Badge>
           )}
           <span>{open ? "Hide details" : "Show details"}</span>
         </span>
       </button>
 
       {open && (
-        <div className="border-t border-navy-soft px-4 py-3">
-          {finding && <p className="text-sm text-slate-200">{finding}</p>}
+        <div className="border-t border-line px-5 py-4">
+          {finding && <p className="text-sm leading-relaxed text-ink">{finding}</p>}
 
           {hasDetails && (
-            <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
               {Object.entries(details).map(([key, value]) => (
                 <div key={key} className="text-xs">
-                  <dt className="uppercase tracking-wide text-muted">
+                  <dt className="uppercase tracking-wide text-ink-subtle">
                     {humanize(key)}
                   </dt>
-                  <dd className="mt-0.5 break-words text-slate-300">
+                  <dd className="mt-1 break-words text-ink-muted">
                     {renderValue(value)}
                   </dd>
                 </div>
@@ -102,7 +101,7 @@ export default function AgentCard({
           )}
 
           {items && items.length > 0 && (
-            <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-slate-300">
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm text-ink-muted">
               {items.map((item, index) => (
                 <li key={index}>{item}</li>
               ))}
@@ -111,7 +110,7 @@ export default function AgentCard({
 
           {note && <p className="mt-3 text-xs text-warning">{note}</p>}
 
-          <p className="mt-3 text-xs text-muted">
+          <p className="mt-4 text-xs text-ink-subtle">
             {source ? `Source: ${source}` : null}
             {source && timestamp ? " · " : null}
             {timestamp ? `${formatDateTime(timestamp)} IST` : null}

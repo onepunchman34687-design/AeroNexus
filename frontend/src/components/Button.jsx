@@ -1,10 +1,13 @@
 const VARIANTS = {
-  primary: "bg-accent text-white hover:bg-accent/80",
-  secondary: "border border-accent/60 text-accent hover:bg-accent/10",
-  danger: "bg-danger text-white hover:bg-danger/80",
-  dangerOutline: "border border-danger/60 text-danger hover:bg-danger/10",
-  warning: "bg-warning text-navy hover:bg-warning/80",
-  ghost: "border border-navy-soft text-slate-300 hover:bg-navy-soft/60",
+  primary: "bg-accent text-on-solid shadow-card hover:bg-accent/90",
+  secondary:
+    "border border-accent/40 bg-surface text-accent hover:bg-accent/10",
+  danger: "bg-danger text-on-solid shadow-card hover:bg-danger/90",
+  dangerOutline:
+    "border border-danger/45 bg-surface text-danger hover:bg-danger/10",
+  warning: "bg-warning text-on-solid shadow-card hover:bg-warning/90",
+  ghost:
+    "border border-line bg-surface text-ink-muted hover:bg-surface-2 hover:text-ink",
 };
 
 /** Button with a busy spinner; `busy` also disables it. */
@@ -19,7 +22,7 @@ export default function Button({
     <button
       {...props}
       disabled={props.disabled || busy}
-      className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex items-center justify-center gap-2 rounded-ctl px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
         VARIANTS[variant] ?? VARIANTS.primary
       } ${className}`}
     >

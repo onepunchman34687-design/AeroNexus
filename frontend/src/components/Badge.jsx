@@ -1,10 +1,10 @@
 const TONES = {
-  neutral: "border-slate-500/40 bg-slate-500/10 text-slate-300",
-  accent: "border-accent/40 bg-accent/10 text-accent",
-  success: "border-success/40 bg-success/10 text-success",
-  warning: "border-warning/40 bg-warning/10 text-warning",
-  danger: "border-danger/40 bg-danger/10 text-danger",
-  dangerSolid: "border-danger bg-danger/20 text-danger",
+  neutral: "border-line bg-surface-2 text-ink-muted",
+  accent: "border-accent/35 bg-accent/10 text-accent",
+  success: "border-success/35 bg-success/10 text-success",
+  warning: "border-warning/35 bg-warning/10 text-warning",
+  danger: "border-danger/35 bg-danger/10 text-danger",
+  dangerSolid: "border-danger/60 bg-danger/15 text-danger",
 };
 
 const SIZES = {

@@ -31,51 +31,53 @@ const INVENTORY_CARDS = [
   { key: "connecting_bookings", label: "Connecting", hint: "onward bookings" },
 ];
 
+// Mid-tone data colours chosen to stay legible on ivory and on charcoal.
 const STATUS_COLORS = {
-  scheduled: "#64748b",
-  boarding: "#3b82f6",
-  departed: "#0ea5e9",
-  arrived: "#10b981",
-  delayed: "#f59e0b",
-  cancelled: "#ef4444",
+  scheduled: "#a2937f",
+  boarding: "#8a6a45",
+  departed: "#7f8f8a",
+  arrived: "#6f8259",
+  delayed: "#b0782f",
+  cancelled: "#a85442",
 };
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#0a1628",
-  border: "1px solid #1e2d4a",
-  borderRadius: 8,
-  color: "#e2e8f0",
+  backgroundColor: "var(--color-surface)",
+  border: "1px solid var(--color-line)",
+  borderRadius: 12,
+  color: "var(--color-ink)",
+  boxShadow: "var(--shadow-card)",
 };
 
 // Mirrors FlightDetail: these flights can no longer be simulated.
 const LOCKED_STATUSES = ["cancelled", "departed", "arrived"];
 
-const CHART_AXIS_TICK = { fontSize: 12, fill: "#94a3b8" };
+const CHART_AXIS_TICK = { fontSize: 12, fill: "var(--color-ink-subtle)" };
 
 function StartStep({ index, title, body, state }) {
   const shell =
     state === "done"
-      ? "border-success/40 bg-success/10"
+      ? "border-success/45 bg-surface"
       : state === "next"
         ? "border-accent/50 bg-accent/10"
-        : "border-navy-soft";
+        : "border-line";
 
   const marker =
     state === "done"
       ? "border-success/60 bg-success/20 text-success"
       : state === "next"
         ? "border-accent/60 bg-accent/20 text-accent"
-        : "border-navy-soft text-muted";
+        : "border-line text-muted";
 
   return (
-    <li className={`rounded-md border p-3 ${shell}`}>
+    <li className={`rounded-ctl border p-3 ${shell}`}>
       <div className="flex items-center gap-2">
         <span
           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold ${marker}`}
         >
           {state === "done" ? "✓" : index}
         </span>
-        <p className="text-sm font-medium text-slate-100">{title}</p>
+        <p className="text-sm font-medium text-ink">{title}</p>
       </div>
       <p className="mt-1.5 pl-7 text-xs leading-relaxed text-muted">{body}</p>
     </li>
@@ -139,20 +141,20 @@ export default function Dashboard() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Operations overview</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Operations overview</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Live counts from the demonstration database. Snapshot{" "}
           {formatDateTime(data.generated_at)} IST.
         </p>
       </div>
 
-      <section className="rounded-lg border border-navy-soft bg-navy-soft/20 p-5">
+      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-2xl">
-            <h2 className="text-base font-semibold text-white">
+            <h2 className="text-base font-semibold text-ink">
               Start with a disruption
             </h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-slate-400">
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">
               Simulate a delay on a scheduled flight, run the five analysis agents, then
               trace how it propagates through gates, passenger connections, baggage
               transfers, crew duty hours and aircraft rotations.
@@ -163,14 +165,14 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => navigate(`/flights/${demoFlight.id}?simulate=delay`)}
-                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent/80"
+                className="rounded-ctl bg-accent px-4 py-2 text-sm font-semibold text-on-solid shadow-card transition-colors hover:bg-accent/90"
               >
                 Run a cascade demo
               </button>
             ) : (
               <Link
                 to="/flights"
-                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent/80"
+                className="rounded-ctl bg-accent px-4 py-2 text-sm font-semibold text-on-solid shadow-card transition-colors hover:bg-accent/90"
               >
                 Browse flights
               </Link>
@@ -215,16 +217,16 @@ export default function Dashboard() {
           return (
             <div
               key={card.key}
-              className={`rounded-lg border p-5 ${
+              className={`rounded-card border p-5 ${
                 urgent
-                  ? "border-warning/50 bg-warning/5"
-                  : "border-navy-soft bg-navy-soft/20"
+                  ? "border-warning/40 bg-warning/10 shadow-card"
+                  : "border-line bg-surface-2 shadow-card"
               }`}
             >
               <p className="text-xs uppercase tracking-wide text-muted">{card.label}</p>
               <p
                 className={`mt-2 text-3xl font-semibold tabular-nums ${
-                  urgent ? "text-warning" : "text-white"
+                  urgent ? "text-warning" : "text-ink"
                 }`}
               >
                 {value}
@@ -239,10 +241,10 @@ export default function Dashboard() {
         {INVENTORY_CARDS.map((card) => (
           <div
             key={card.key}
-            className="rounded-lg border border-navy-soft bg-navy-soft/40 p-5"
+            className="rounded-card border border-line bg-surface-2 p-5"
           >
             <p className="text-xs uppercase tracking-wide text-muted">{card.label}</p>
-            <p className="mt-2 text-2xl font-semibold tabular-nums text-white">
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-ink">
               {data[card.key] ?? 0}
             </p>
             <p className="mt-1 text-xs text-muted">{card.hint}</p>
@@ -251,44 +253,39 @@ export default function Dashboard() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-lg border border-navy-soft p-5">
-          <h2 className="text-base font-semibold text-white">Flights per airport</h2>
+        <div className="rounded-card border border-line bg-surface p-5 shadow-card">
+          <h2 className="text-base font-semibold text-ink">Flights per airport</h2>
           <div className="mt-4 h-60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={airportChart}>
-                <CartesianGrid stroke="#1e2d4a" vertical={false} />
-                <XAxis
-                  dataKey="airport"
-                  stroke="#1e2d4a"
-                  tick={CHART_AXIS_TICK}
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="airport" tick={CHART_AXIS_TICK} />
+                <YAxis tick={CHART_AXIS_TICK} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  cursor={{ fill: "var(--color-surface-2)" }}
                 />
-                <YAxis
-                  stroke="#1e2d4a"
-                  tick={CHART_AXIS_TICK}
-                  allowDecimals={false}
-                />
-                <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#1e2d4a55" }} />
-                <Bar dataKey="flights" name="Flights" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="flights" name="Flights" fill="var(--color-accent)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-lg border border-navy-soft p-5">
-          <h2 className="text-base font-semibold text-white">Flights by status</h2>
+        <div className="rounded-card border border-line bg-surface p-5 shadow-card">
+          <h2 className="text-base font-semibold text-ink">Flights by status</h2>
           {statusChart.length === 0 && (
             <p className="mt-4 text-sm text-muted">No flights in the schedule.</p>
           )}
           {statusChart.length === 1 && (
             <div className="mt-4">
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-ink-muted">
                 All{" "}
-                <span className="font-semibold tabular-nums text-white">
+                <span className="font-semibold tabular-nums text-ink">
                   {statusChart[0].value}
                 </span>{" "}
                 flights are <span className="lowercase">{statusChart[0].name}</span>.
               </p>
-              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-navy-soft">
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-3">
                 <div className="h-full w-full rounded-full bg-accent" />
               </div>
               <p className="mt-3 text-xs text-muted">
@@ -308,12 +305,12 @@ export default function Dashboard() {
                     innerRadius={45}
                     outerRadius={85}
                     paddingAngle={2}
-                    stroke="#0a1628"
+                    stroke="var(--color-surface)"
                   >
                     {statusChart.map((entry) => (
                       <Cell
                         key={entry.name}
-                        fill={STATUS_COLORS[entry.name] ?? "#64748b"}
+                        fill={STATUS_COLORS[entry.name] ?? "#a2937f"}
                       />
                     ))}
                   </Pie>
@@ -323,11 +320,11 @@ export default function Dashboard() {
             </div>
             <ul className="space-y-2 text-sm">
               {statusChart.map((entry) => (
-                <li key={entry.name} className="flex items-center gap-2 text-slate-300">
+                <li key={entry.name} className="flex items-center gap-2 text-ink-muted">
                   <span
                     className="inline-block h-2.5 w-2.5 rounded-full"
                     style={{
-                      backgroundColor: STATUS_COLORS[entry.name] ?? "#64748b",
+                      backgroundColor: STATUS_COLORS[entry.name] ?? "#a2937f",
                     }}
                   />
                   <span className="capitalize">{entry.name}</span>
@@ -340,9 +337,9 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-navy-soft">
-        <div className="border-b border-navy-soft px-4 py-3">
-          <h2 className="text-base font-semibold text-white">Airports</h2>
+      <section className="rounded-card border border-line bg-surface shadow-card">
+        <div className="border-b border-line px-4 py-3">
+          <h2 className="text-base font-semibold text-ink">Airports</h2>
         </div>
         <table className="w-full text-left text-sm">
           <thead className="text-xs uppercase tracking-wide text-muted">
@@ -355,21 +352,21 @@ export default function Dashboard() {
               <th scope="col" className="px-4 py-2.5 font-medium">Flights</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-navy-soft/60">
+          <tbody className="divide-y divide-line">
             {data.airports_summary.map((airport) => (
               <tr key={airport.airport_code}>
                 <td className="px-4 py-3 font-mono text-accent">
                   {airport.airport_code}
                 </td>
-                <td className="px-4 py-3 text-slate-200">{airport.name}</td>
-                <td className="px-4 py-3 text-slate-400">{airport.city}</td>
-                <td className="px-4 py-3 tabular-nums text-slate-300">
+                <td className="px-4 py-3 text-ink">{airport.name}</td>
+                <td className="px-4 py-3 text-ink-muted">{airport.city}</td>
+                <td className="px-4 py-3 tabular-nums text-ink-muted">
                   {airport.gates}
                 </td>
                 <td className="px-4 py-3 tabular-nums text-success">
                   {airport.available_gates}
                 </td>
-                <td className="px-4 py-3 tabular-nums text-slate-300">
+                <td className="px-4 py-3 tabular-nums text-ink-muted">
                   {airport.flights}
                 </td>
               </tr>
@@ -378,8 +375,8 @@ export default function Dashboard() {
         </table>
       </section>
 
-      <section className="rounded-lg border border-navy-soft p-5">
-        <h2 className="text-base font-semibold text-white">Recent activity</h2>
+      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
+        <h2 className="text-base font-semibold text-ink">Recent activity</h2>
         <p className="mt-1 text-xs text-muted">
           All event times are IST, on the 15 Aug 2025 demo day.
         </p>
@@ -392,11 +389,11 @@ export default function Dashboard() {
         ) : (
           <ul className="mt-3 space-y-2 text-sm">
             {data.recent_activity.map((entry) => (
-              <li key={entry.id} className="text-slate-400">
+              <li key={entry.id} className="text-ink-muted">
                 <span className="font-mono text-xs tabular-nums text-muted">
                   {formatDateTime(entry.created_at)}
                 </span>{" "}
-                <span className="text-slate-200">{entry.event_description}</span>
+                <span className="text-ink">{entry.event_description}</span>
                 {entry.source_agent && (
                   <span className="text-xs text-muted"> — {entry.source_agent}</span>
                 )}

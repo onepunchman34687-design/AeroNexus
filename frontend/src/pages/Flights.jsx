@@ -42,14 +42,14 @@ export default function Flights() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Flights</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Flights</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Simulated schedule for 15 August 2025. Departure times are IST.
         </p>
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        <label className="flex-1 min-w-[240px]">
+        <label className="min-w-[240px] max-w-xl flex-1">
           <span className="mb-1 block text-xs uppercase tracking-wide text-muted">
             Search
           </span>
@@ -58,7 +58,7 @@ export default function Flights() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Flight number, airline or airport code"
-            className="w-full rounded-md border border-navy-soft bg-navy-soft/40 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-accent focus:outline-none"
+            className="w-full rounded-ctl border border-line bg-surface-2 px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none"
           />
         </label>
 
@@ -69,10 +69,10 @@ export default function Flights() {
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value)}
-            className="w-full rounded-md border border-navy-soft bg-navy-soft/40 px-3 py-2 text-sm text-slate-100 focus:border-accent focus:outline-none"
+            className="w-full rounded-ctl border border-line bg-surface-2 px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
           >
             {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value} className="bg-navy">
+              <option key={option.value} value={option.value} className="bg-canvas">
                 {option.label}
               </option>
             ))}
@@ -108,10 +108,10 @@ export default function Flights() {
       )}
 
       {flights.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-navy-soft">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className="w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-muted">
-              <tr className="border-b border-navy-soft">
+              <tr className="border-b border-line">
                 <th scope="col" className="px-4 py-2.5 font-medium">Flight</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">Airline</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">Route</th>
@@ -122,7 +122,7 @@ export default function Flights() {
                 <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-soft/60">
+            <tbody className="divide-y divide-line">
               {flights.map((flight) => {
                 const delayed =
                   flight.estimated_departure !== flight.scheduled_departure;
@@ -133,7 +133,7 @@ export default function Flights() {
                       if (event.target.closest("a")) return;
                       navigate(`/flights/${flight.id}`);
                     }}
-                    className="cursor-pointer hover:bg-navy-soft/40"
+                    className="cursor-pointer hover:bg-surface-2"
                   >
                     <td className="px-4 py-3">
                       <Link
@@ -143,20 +143,20 @@ export default function Flights() {
                         {flight.flight_number}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-slate-400">{flight.airline}</td>
-                    <td className="px-4 py-3 text-slate-200">{flight.route}</td>
-                    <td className="px-4 py-3 font-mono tabular-nums text-slate-300">
+                    <td className="px-4 py-3 text-ink-muted">{flight.airline}</td>
+                    <td className="px-4 py-3 text-ink">{flight.route}</td>
+                    <td className="px-4 py-3 font-mono tabular-nums text-ink-muted">
                       {flight.gate_code ?? "—"}
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-slate-300">
+                    <td className="px-4 py-3 tabular-nums text-ink-muted">
                       {formatTime(flight.scheduled_departure)}
                     </td>
                     <td
-                      className={`px-4 py-3 tabular-nums ${delayed ? "text-warning" : "text-slate-300"}`}
+                      className={`px-4 py-3 tabular-nums ${delayed ? "text-warning" : "text-ink-muted"}`}
                     >
                       {formatTime(flight.estimated_departure)}
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-slate-300">
+                    <td className="px-4 py-3 tabular-nums text-ink-muted">
                       {flight.passenger_count}
                     </td>
                     <td className="px-4 py-3">

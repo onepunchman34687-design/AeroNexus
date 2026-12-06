@@ -18,7 +18,7 @@ function Field({ label, value, hint }) {
   return (
     <div>
       <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-1 text-sm tabular-nums text-slate-200">{value}</dd>
+      <dd className="mt-1 text-sm tabular-nums text-ink">{value}</dd>
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>
   );
@@ -96,12 +96,12 @@ export default function FlightDetail() {
             ← Back to flights
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="font-mono text-2xl font-semibold text-white">
+            <h1 className="font-mono text-2xl font-semibold text-ink">
               {flight.flight_number}
             </h1>
             <StatusBadge status={flight.status} />
           </div>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-ink-muted">
             {flight.route} · {flight.airline} · departure{" "}
             {formatTime(flight.scheduled_departure)} IST
           </p>
@@ -111,7 +111,7 @@ export default function FlightDetail() {
       {feedback && (
         <div
           role="status"
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm ${FEEDBACK_TONES[feedback.tone] ?? FEEDBACK_TONES.success}`}
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-card border p-3 text-sm ${FEEDBACK_TONES[feedback.tone] ?? FEEDBACK_TONES.success}`}
         >
           <span>{feedback.text}</span>
           {disruptionId && (
@@ -125,9 +125,9 @@ export default function FlightDetail() {
         </div>
       )}
 
-      <section className="rounded-lg border border-navy-soft bg-navy-soft/20 p-5">
-        <h2 className="text-base font-semibold text-white">Simulate a disruption</h2>
-        <p className="mt-2 text-sm text-slate-400">
+      <section className="rounded-card border border-line bg-surface-2 p-5">
+        <h2 className="text-base font-semibold text-ink">Simulate a disruption</h2>
+        <p className="mt-2 text-sm text-ink-muted">
           These actions only change simulated data. Open the recorded disruption to
           run the agents and generate a recovery plan.
         </p>
@@ -167,8 +167,8 @@ export default function FlightDetail() {
         )}
       </section>
 
-      <section className="rounded-lg border border-navy-soft p-5">
-        <h2 className="text-base font-semibold text-white">Flight details</h2>
+      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
+        <h2 className="text-base font-semibold text-ink">Flight details</h2>
         <dl className="mt-4 grid grid-cols-2 gap-5 md:grid-cols-4">
           <Field
             label="Gate"
@@ -205,13 +205,13 @@ export default function FlightDetail() {
       </section>
 
       {flight.disruptions.length > 0 && (
-        <section className="rounded-lg border border-warning/30 p-5">
+        <section className="rounded-card border border-warning/30 p-5">
           <h2 className="text-base font-semibold text-warning">
             Recorded disruptions
           </h2>
           <ul className="mt-3 space-y-2 text-sm">
             {flight.disruptions.map((disruption) => (
-              <li key={disruption.id} className="text-slate-300">
+              <li key={disruption.id} className="text-ink-muted">
                 <span className="font-mono text-xs text-muted">
                   #{disruption.id}
                 </span>{" "}
@@ -228,9 +228,9 @@ export default function FlightDetail() {
         </section>
       )}
 
-      <section className="rounded-lg border border-navy-soft">
-        <div className="border-b border-navy-soft px-4 py-3">
-          <h2 className="text-base font-semibold text-white">
+      <section className="rounded-card border border-line bg-surface shadow-card">
+        <div className="border-b border-line px-4 py-3">
+          <h2 className="text-base font-semibold text-ink">
             Bookings on record ({flight.bookings_summary.total})
           </h2>
           <p className="mt-1 text-xs text-muted">
@@ -249,23 +249,23 @@ export default function FlightDetail() {
               <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-navy-soft/60">
+          <tbody className="divide-y divide-line">
             {flight.bookings_summary.records.map((record) => (
               <tr key={record.booking_reference}>
-                <td className="px-4 py-3 font-mono tabular-nums text-slate-300">
+                <td className="px-4 py-3 font-mono tabular-nums text-ink-muted">
                   {record.booking_reference}
                 </td>
-                <td className="px-4 py-3 text-slate-200">
+                <td className="px-4 py-3 text-ink">
                   {record.passenger_name}
                   <span className="ml-2 font-mono text-xs text-muted">
                     {record.passenger_reference}
                   </span>
                 </td>
-                <td className="px-4 py-3 tabular-nums text-slate-400">{record.seat_number}</td>
-                <td className="px-4 py-3 tabular-nums text-slate-300">
+                <td className="px-4 py-3 tabular-nums text-ink-muted">{record.seat_number}</td>
+                <td className="px-4 py-3 tabular-nums text-ink-muted">
                   {record.connecting_flight_number ?? "—"}
                 </td>
-                <td className="px-4 py-3 capitalize text-slate-400">
+                <td className="px-4 py-3 capitalize text-ink-muted">
                   {record.booking_status}
                 </td>
               </tr>
@@ -276,9 +276,9 @@ export default function FlightDetail() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-lg border border-navy-soft">
-          <div className="border-b border-navy-soft px-4 py-3">
-            <h2 className="text-base font-semibold text-white">
+        <section className="rounded-card border border-line bg-surface shadow-card">
+          <div className="border-b border-line px-4 py-3">
+            <h2 className="text-base font-semibold text-ink">
               Crew on duty ({flight.crew.length})
             </h2>
           </div>
@@ -294,19 +294,19 @@ export default function FlightDetail() {
                   <th scope="col" className="px-4 py-2.5 font-medium">Duty</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-soft/60">
+              <tbody className="divide-y divide-line">
                 {flight.crew.map((assignment) => (
                   <tr key={assignment.id}>
-                    <td className="px-4 py-3 text-slate-200">
+                    <td className="px-4 py-3 text-ink">
                       {assignment.crew_name}
                       <span className="ml-2 font-mono text-xs text-muted">
                         {assignment.crew_reference}
                       </span>
                     </td>
-                    <td className="px-4 py-3 capitalize text-slate-400">
+                    <td className="px-4 py-3 capitalize text-ink-muted">
                       {assignment.role?.replace("_", " ")}
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-slate-300">
+                    <td className="px-4 py-3 tabular-nums text-ink-muted">
                       {formatTime(assignment.duty_start)}–
                       {formatTime(assignment.duty_end)}
                     </td>
@@ -318,9 +318,9 @@ export default function FlightDetail() {
           )}
         </section>
 
-        <section className="rounded-lg border border-navy-soft">
-          <div className="border-b border-navy-soft px-4 py-3">
-            <h2 className="text-base font-semibold text-white">
+        <section className="rounded-card border border-line bg-surface shadow-card">
+          <div className="border-b border-line px-4 py-3">
+            <h2 className="text-base font-semibold text-ink">
               Baggage transfers ({flight.baggage_transfers.length})
             </h2>
           </div>
@@ -329,11 +329,11 @@ export default function FlightDetail() {
               No baggage transfers recorded for this flight.
             </p>
           ) : (
-            <ul className="divide-y divide-navy-soft/60 text-sm">
+            <ul className="divide-y divide-line text-sm">
               {flight.baggage_transfers.map((transfer) => (
                 <li
                   key={transfer.id}
-                  className="flex items-center justify-between px-4 py-2 text-slate-300"
+                  className="flex items-center justify-between px-4 py-2 text-ink-muted"
                 >
                   <span>
                     {transfer.passenger_reference} →{" "}
@@ -378,8 +378,8 @@ export default function FlightDetail() {
             value={delayMinutes}
             onChange={(event) => setDelayMinutes(event.target.value)}
             aria-invalid={!delayValid}
-            className={`w-full rounded-md border bg-navy-soft/40 px-3 py-2 text-sm tabular-nums text-slate-100 focus:outline-none ${
-              delayValid ? "border-navy-soft focus:border-accent" : "border-danger/60 focus:border-danger"
+            className={`w-full rounded-ctl border bg-surface-2 px-3 py-2 text-sm tabular-nums text-ink focus:outline-none ${
+              delayValid ? "border-line focus:border-accent" : "border-danger/60 focus:border-danger"
             }`}
           />
           {!delayValid && (

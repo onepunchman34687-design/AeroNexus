@@ -1,5 +1,10 @@
 export function Skeleton({ className = "" }) {
-  return <div aria-hidden className={`animate-pulse rounded-md bg-navy-soft/50 ${className}`} />;
+  return (
+    <div
+      aria-hidden
+      className={`animate-pulse rounded-card bg-surface-3/80 ${className}`}
+    />
+  );
 }
 
 /** Page-shaped placeholder so loading does not collapse the layout. */

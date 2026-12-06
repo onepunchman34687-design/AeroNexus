@@ -30,8 +30,8 @@ export default function Disruptions() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Disruptions</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Disruptions</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Every simulated delay and cancellation, in IST on the 15 Aug 2025 demo day.
         </p>
       </div>
@@ -48,7 +48,7 @@ export default function Disruptions() {
           action={
             <Link
               to="/flights"
-              className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent/80"
+              className="rounded-ctl bg-accent px-4 py-2 text-sm font-semibold text-on-solid shadow-card transition-colors hover:bg-accent/90"
             >
               Open a flight
             </Link>
@@ -59,10 +59,10 @@ export default function Disruptions() {
       )}
 
       {disruptions.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-navy-soft">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
           <table className="w-full min-w-[880px] text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-muted">
-              <tr className="border-b border-navy-soft">
+              <tr className="border-b border-line">
                 <th scope="col" className="px-4 py-2.5 font-medium">Flight</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">Type</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">Delay</th>
@@ -75,9 +75,9 @@ export default function Disruptions() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-soft/60">
+            <tbody className="divide-y divide-line">
               {disruptions.map((disruption) => (
-                <tr key={disruption.id} className="hover:bg-navy-soft/30">
+                <tr key={disruption.id} className="hover:bg-surface-3/60">
                   <td className="px-4 py-3">
                     <Link
                       to={`/disruptions/${disruption.id}`}
@@ -90,10 +90,10 @@ export default function Disruptions() {
                       #{disruption.id}
                     </span>
                   </td>
-                  <td className="px-4 py-3 capitalize text-slate-300">
+                  <td className="px-4 py-3 capitalize text-ink-muted">
                     {disruption.disruption_type}
                   </td>
-                  <td className="px-4 py-3 tabular-nums text-slate-300">
+                  <td className="px-4 py-3 tabular-nums text-ink-muted">
                     {disruption.delay_minutes} min
                   </td>
                   <td className="px-4 py-3">
@@ -105,7 +105,7 @@ export default function Disruptions() {
                   <td className="px-4 py-3">
                     <RecoveryBadge ready={disruption.has_recovery_plan} />
                   </td>
-                  <td className="px-4 py-3 tabular-nums text-slate-400">
+                  <td className="px-4 py-3 tabular-nums text-ink-muted">
                     {formatDateTime(disruption.created_at)}
                   </td>
                   <td className="px-4 py-3 text-right">

@@ -5,9 +5,9 @@ import { formatDateTime, formatTime } from "../utils/format";
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-md border border-navy-soft px-3 py-2">
-      <p className="text-[10px] uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-100">{value}</p>
+    <div className="rounded-ctl border border-line bg-surface-2 px-3.5 py-2.5">
+      <p className="text-[10px] uppercase tracking-wide text-ink-subtle">{label}</p>
+      <p className="mt-1 text-lg font-semibold tabular-nums text-ink">{value}</p>
     </div>
   );
 }
@@ -23,7 +23,7 @@ export default function CascadePanel({ cascade }) {
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h2 className="text-base font-semibold text-white">Cascading impact</h2>
+          <h2 className="text-base font-semibold text-ink">Cascading impact</h2>
           {cascade?.stale && (
             <Badge tone="warning" size="xs">
               Out of date
@@ -31,7 +31,7 @@ export default function CascadePanel({ cascade }) {
           )}
         </div>
       </div>
-      <p className="max-w-2xl text-sm leading-relaxed text-muted">
+      <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
         Deterministic trace of direct findings and propagated airport relationships.
         Propagation is advisory: no schedule, booking, baggage or crew record is
         changed.
@@ -48,7 +48,7 @@ export default function CascadePanel({ cascade }) {
             <Stat label="Pre-existing" value={stats.pre_existing} />
           </div>
 
-          <p className="text-xs text-muted">
+          <p className="text-xs text-ink-subtle">
             Root delay {cascade.root_delay_minutes} min · root departure{" "}
             {formatTime(cascade.root_estimated_departure)} · traced{" "}
             {formatDateTime(cascade.computed_at)} IST · engine{" "}
@@ -56,14 +56,14 @@ export default function CascadePanel({ cascade }) {
           </p>
 
           {cascade.stale && (
-            <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+            <div className="rounded-ctl border border-warning/35 bg-warning/10 p-3 text-sm text-warning">
               The root flight has changed since this trace. Re-trace to refresh the
               prediction.
             </div>
           )}
 
           {stats.truncated && (
-            <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
+            <div className="rounded-ctl border border-warning/35 bg-warning/10 p-3 text-xs text-warning">
               This trace hit the configured{" "}
               {stats.depth_limit_reached ? "depth" : "node"} limit, so deeper
               propagation is intentionally not shown.
@@ -81,14 +81,14 @@ export default function CascadePanel({ cascade }) {
           </ul>
 
           {stats.skipped_rules?.length > 0 && (
-            <details className="rounded-lg border border-navy-soft p-3 text-xs text-muted">
-              <summary className="cursor-pointer text-slate-300">
+            <details className="rounded-ctl border border-line bg-surface p-3.5 text-xs text-ink-muted">
+              <summary className="cursor-pointer text-ink">
                 Rules that found nothing ({stats.skipped_rules.length})
               </summary>
               <ul className="mt-2 space-y-1">
                 {stats.skipped_rules.map((rule, index) => (
                   <li key={`${rule.rule}-${index}`}>
-                    <span className="font-mono text-slate-400">{rule.rule}</span>:{" "}
+                    <span className="font-mono text-ink-muted">{rule.rule}</span>:{" "}
                     {rule.reason}
                   </li>
                 ))}

@@ -78,7 +78,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a241d]/40 p-4 backdrop-blur-sm dark:bg-[#0b0906]/65"
       onClick={() => {
         if (!busy) cancelRef.current?.();
       }}
@@ -91,18 +91,18 @@ export default function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-lg border border-navy-soft bg-navy p-5 shadow-xl focus:outline-none"
+        className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-pop focus:outline-none"
       >
-        <h2 id={titleId} className="text-lg font-semibold text-white">
+        <h2 id={titleId} className="text-lg font-semibold text-ink">
           {title}
         </h2>
         {description && (
-          <p id={descriptionId} className="mt-2 text-sm leading-relaxed text-slate-400">
+          <p id={descriptionId} className="mt-2 text-sm leading-relaxed text-ink-muted">
             {description}
           </p>
         )}
         {children}
-        <div className="mt-5 flex justify-end gap-3">
+        <div className="mt-6 flex justify-end gap-3">
           <Button
             variant="ghost"
             onClick={() => cancelRef.current?.()}

@@ -29,16 +29,16 @@ export default function Timeline() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Operations timeline</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Operations timeline</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Every recorded event, newest first, on the 15 Aug 2025 demo day (IST).
           Notifications are simulated and were never actually sent.
         </p>
       </div>
 
-      <section className="rounded-lg border border-navy-soft p-5">
+      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-white">
+          <h2 className="text-base font-semibold text-ink">
             Activity log ({entries.length})
           </h2>
           <div className="flex flex-wrap gap-1">
@@ -48,10 +48,10 @@ export default function Timeline() {
                 type="button"
                 onClick={() => setFilter(option.value)}
                 aria-pressed={filter === option.value}
-                className={`rounded-md px-3 py-1 text-xs font-medium ${
+                className={`rounded-ctl px-3 py-1 text-xs font-medium ${
                   filter === option.value
-                    ? "bg-navy-soft text-white"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-surface-3 text-ink"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {option.label}
@@ -85,7 +85,7 @@ export default function Timeline() {
         )}
 
         {visible.length > 0 && (
-          <ol className="mt-4 space-y-3 border-l border-navy-soft pl-4 text-sm">
+          <ol className="mt-4 space-y-3 border-l border-line pl-4 text-sm">
             {visible.map((entry) => (
               <li key={entry.id} className="relative">
                 <span
@@ -94,7 +94,7 @@ export default function Timeline() {
                     SEVERITY_DOT[entry.severity] ?? SEVERITY_DOT.info
                   }`}
                 />
-                <p className="text-slate-200">{entry.event_description}</p>
+                <p className="text-ink">{entry.event_description}</p>
                 <p className="mt-0.5 text-xs text-muted">
                   {formatDateTime(entry.created_at)} IST · {entry.event_type}
                   {entry.source_agent ? ` · ${entry.source_agent}` : ""}
@@ -111,8 +111,8 @@ export default function Timeline() {
         )}
       </section>
 
-      <section className="rounded-lg border border-navy-soft p-5">
-        <h2 className="text-base font-semibold text-white">
+      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
+        <h2 className="text-base font-semibold text-ink">
           Simulated notifications ({notifications.data?.length ?? 0})
         </h2>
         <p className="mt-1 text-xs text-warning">
@@ -138,7 +138,7 @@ export default function Timeline() {
           )}
 
         {notifications.data && notifications.data.length > 0 && (
-          <ul className="mt-3 space-y-2 text-sm text-slate-300">
+          <ul className="mt-3 space-y-2 text-sm text-ink-muted">
             {notifications.data.map((notification) => (
               <li key={notification.id}>
                 {notification.message}
