@@ -1,0 +1,43 @@
+"""Model package: imports every table so SQLAlchemy sees the full schema."""
+
+from app.models.models import (  # noqa: F401
+    ActivityLog,
+    Aircraft,
+    Airport,
+    BaggageTransfer,
+    Booking,
+    CascadeImpact,
+    CascadeRun,
+    Crew,
+    CrewAssignment,
+    Disruption,
+    DisruptionImpact,
+    Flight,
+    Gate,
+    NotificationLog,
+    Passenger,
+    RecoveryAction,
+    RecoveryPlan,
+    db,
+)
+
+__all__ = [
+    "db",
+    "Aircraft",
+    "Airport",
+    "Gate",
+    "Flight",
+    "Passenger",
+    "Booking",
+    "Crew",
+    "CrewAssignment",
+    "BaggageTransfer",
+    "CascadeImpact",
+    "CascadeRun",
+    "Disruption",
+    "DisruptionImpact",
+    "RecoveryPlan",
+    "RecoveryAction",
+    "ActivityLog",
+    "NotificationLog",
+]

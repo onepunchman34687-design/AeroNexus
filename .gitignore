@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Databases and build output
+*.db
+*.sqlite
+*.sqlite3
+dist/
+build/
+.vite/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

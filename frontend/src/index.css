@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* AeroNexus theme tokens (usable as bg-navy, text-accent, border-danger, ...) */
+@theme {
+  --color-navy: #0a1628;
+  --color-navy-soft: #1e2d4a;
+  --color-accent: #3b82f6;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-success: #10b981;
+  /* 4.9:1 on --color-navy; #64748b was 3.8:1 and failed WCAG AA for small text. */
+  --color-muted: #7c8aa3;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--color-navy);
+  color: #e2e8f0;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}

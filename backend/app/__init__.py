@@ -1,0 +1,76 @@
+"""AeroNexus Flask application factory."""
+
+from flask import Flask, jsonify
+from flask_cors import CORS
+from werkzeug.exceptions import HTTPException
+
+from config import Config
+from app.models import db
+
+
+def create_app(config_class=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+    app.json.sort_keys = False
+
+    db.init_app(app)
+
+    # Only the Vite dev server may call this API from a browser.
+    CORS(app, origins=app.config["CORS_ORIGINS"])
+
+    from app.routes.agents import agents_bp
+    from app.routes.cascade import cascade_bp
+    from app.routes.dashboard import dashboard_bp
+    from app.routes.disruptions import disruptions_bp
+    from app.routes.flights import flights_bp
+    from app.routes.ops import ops_bp
+
+    app.register_blueprint(dashboard_bp)
+    app.register_blueprint(flights_bp)
+    app.register_blueprint(disruptions_bp)
+    app.register_blueprint(agents_bp)
+    app.register_blueprint(cascade_bp)
+    app.register_blueprint(ops_bp)
+
+    @app.get("/api/health")
+    def health():
+        return jsonify(
+            {
+                "success": True,
+                "data": {
+                    "status": "ok",
+                    "service": "AeroNexus API",
+                    "simulated_data": True,
+                },
+            }
+        )
+
+    # -- Standardized error responses (never leak stack traces) -------------
+    @app.errorhandler(HTTPException)
+    def handle_http_error(error):
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": error.description,
+                    "code": (error.name or "HTTP_ERROR").upper().replace(" ", "_"),
+                }
+            ),
+            error.code,
+        )
+
+    @app.errorhandler(Exception)
+    def handle_unexpected_error(error):
+        app.logger.exception("Unhandled error: %s", error)
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Something went wrong on the server. Please try again.",
+                    "code": "INTERNAL_SERVER_ERROR",
+                }
+            ),
+            500,
+        )
+
+    return app
