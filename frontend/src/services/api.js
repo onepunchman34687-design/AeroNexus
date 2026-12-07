@@ -1,6 +1,12 @@
 // Single place where the frontend talks to the backend.
-// The URL comes from frontend/.env (VITE_API_URL); never hardcode it elsewhere.
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+// The base URL comes from VITE_API_BASE_URL (see frontend/.env.example) and
+// falls back to the local Flask server. Never hardcode it anywhere else.
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ||
+  // Legacy variable name, kept so older local .env files keep working.
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(message, code, status) {

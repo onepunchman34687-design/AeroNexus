@@ -1,5 +1,19 @@
+# Runtime dependencies (Python 3.12+).
+# Versions match what the app is developed and tested against.
+
 Flask==3.1.0
 Flask-Cors==5.0.0
 Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.1.10
 python-dotenv==1.0.1
+
+# Optional LLM path for the Recovery Planning Agent (the deterministic fallback
+# runs when GROQ_API_KEY is unset or the call fails).
 groq==0.13.0
+
+# Production servers: gunicorn on Linux (Render), waitress for local use.
+gunicorn==23.0.0
+waitress==3.0.2
+
+# Schema migrations (backend/migrations, Alembic revision files).
+alembic==1.20.1

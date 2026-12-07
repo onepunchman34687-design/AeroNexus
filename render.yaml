@@ -1,0 +1,43 @@
+# Render Blueprint for the AeroNexus Flask API.
+#
+# Dashboard: New + -> Blueprint -> pick this repo. Render reads this file and
+# creates the web service; fill in the values marked sync: false in the
+# dashboard (CORS_ORIGINS, and GROQ_API_KEY if you want the LLM path).
+#
+# SQLite warning: with no DATABASE_URL the API uses backend/aeronexus.db on the
+# service's ephemeral disk. This blueprint deliberately attaches no disk, so
+# every restart/redeploy starts from a fresh, auto-seeded baseline. See
+# docs/DEPLOY.md for what that costs and for the managed Postgres upgrade path.
+
+services:
+  - type: web
+    name: aeronexus-api
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # --preload runs the one-time DB bootstrap in the gunicorn master before
+    # the workers fork, so two workers cannot seed the same empty DB at once.
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --preload --timeout 120 --access-logfile -
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: ENVIRONMENT
+        # "demo" keeps the simulate-delay / cancel / reset endpoints open.
+        # "production" would require an X-Admin-Token header the UI cannot send.
+        value: demo
+      - key: AUTO_SEED
+        value: "true"
+      - key: RESET_ALLOWED
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        # Set to the Vercel origin(s), exactly, no trailing slash:
+        # https://your-app.vercel.app
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
