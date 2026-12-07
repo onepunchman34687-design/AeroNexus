@@ -50,13 +50,7 @@ export default function ThemeToggle() {
             aria-label={label}
             aria-pressed={active}
             title={label}
-            onClick={(event) => {
-              const rect = event.currentTarget.getBoundingClientRect();
-              setPreference(value, {
-                x: rect.left + rect.width / 2,
-                y: rect.top + rect.height / 2,
-              });
-            }}
+            onClick={() => setPreference(value)}
             className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
               active
                 ? "bg-surface text-ink shadow-card"

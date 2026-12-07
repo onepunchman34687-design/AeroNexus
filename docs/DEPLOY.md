@@ -115,12 +115,12 @@ Logs should end with something like:
 
 ```
 Empty database detected - seeding the demo dataset...
-Dropping and recreating all 17 tables...
+Dropping and recreating all 19 tables...
 Seed complete.
   airports           : 3
   flights            : 12
 ...
-Seed verification    : 44/44 checks passed
+Seed verification    : 49/49 checks passed
 ```
 
 (`python: 12 flights` on subsequent boots instead, because the file already

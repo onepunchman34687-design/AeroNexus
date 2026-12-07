@@ -5,9 +5,16 @@ import Button from "../components/Button";
 import ErrorState from "../components/ErrorState";
 import PageSkeleton from "../components/LoadingState";
 import StatusBadge from "../components/StatusBadge";
+import TurnaroundPanel from "../components/TurnaroundPanel";
 import { useApi } from "../hooks/useApi";
 import { apiPost } from "../services/api";
 import { formatDate, formatDateTime, formatTime } from "../utils/format";
+
+function delayCodeText(flight) {
+  if (flight.delay_code == null) return "—";
+  const code = String(flight.delay_code).padStart(2, "0");
+  return flight.delay_code_letter ? `${code} (${flight.delay_code_letter})` : code;
+}
 
 const FEEDBACK_TONES = {
   success: "border-success/40 bg-success/10 text-success",
@@ -167,6 +174,29 @@ export default function FlightDetail() {
         )}
       </section>
 
+      {flight.status === "cancelled" && flight.cancellation_cause && (
+        <section className="rounded-card border border-danger/35 bg-danger/5 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-danger">Cancellation</h2>
+            <span className="text-xs text-ink-muted">
+              BTS cause: {flight.cancellation_cause}
+            </span>
+          </div>
+          <p className="mt-2 text-sm text-ink-muted">
+            Open the recorded disruption for the affected passengers, bags,
+            broken rotation and rebooking suggestions.
+          </p>
+          {flight.disruptions[0] && (
+            <Link
+              to={`/disruptions/${flight.disruptions[0].id}`}
+              className="mt-2 inline-block text-sm text-accent hover:underline"
+            >
+              View cancellation flow →
+            </Link>
+          )}
+        </section>
+      )}
+
       <section className="rounded-card border border-line bg-surface p-5 shadow-card">
         <h2 className="text-base font-semibold text-ink">Flight details</h2>
         <dl className="mt-4 grid grid-cols-2 gap-5 md:grid-cols-4">
@@ -176,6 +206,23 @@ export default function FlightDetail() {
             hint={
               flight.gate_note ??
               (flight.gate?.terminal ? `Terminal ${flight.gate.terminal}` : null)
+            }
+          />
+          <Field
+            label="Carrier"
+            value={`${flight.airline_code ?? "—"} · ${flight.airline_name ?? flight.airline}`}
+          />
+          <Field
+            label="Aircraft"
+            value={`${flight.aircraft_type ?? "—"} · ${flight.aircraft_tail ?? "—"}`}
+          />
+          <Field
+            label="Service"
+            value={flight.is_domestic ? "Domestic" : "International"}
+            hint={
+              flight.departure_airport_detail
+                ? `${flight.departure_airport_detail.country} → ${flight.arrival_airport_detail?.country ?? "—"}`
+                : null
             }
           />
           <Field
@@ -192,6 +239,11 @@ export default function FlightDetail() {
             value={formatTime(flight.estimated_arrival)}
           />
           <Field
+            label="IATA delay code"
+            value={delayCodeText(flight)}
+            hint="AHM 730 numeric code and two-letter form"
+          />
+          <Field
             label="Passengers (estimated)"
             value={flight.passenger_count}
             hint="From the flight record, not a verified booking count"
@@ -203,6 +255,8 @@ export default function FlightDetail() {
           <Field label="Date (IST)" value={formatDate(flight.scheduled_departure)} />
         </dl>
       </section>
+
+      <TurnaroundPanel flightId={flight.id} />
 
       {flight.disruptions.length > 0 && (
         <section className="rounded-card border border-warning/30 p-5">

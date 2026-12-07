@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import AgentCard from "../components/AgentCard";
 import Badge from "../components/Badge";
 import Button from "../components/Button";
+import CancellationPanel from "../components/CancellationPanel";
 import CascadePanel from "../components/CascadePanel";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
@@ -114,6 +115,7 @@ export default function DisruptionDetail() {
     impacts,
     analysis,
     cascade,
+    cancellation,
     recovery_plan: plan,
   } = data;
   const impactsByAgent = Object.fromEntries(
@@ -174,6 +176,8 @@ export default function DisruptionDetail() {
           </p>
         )}
       </div>
+
+      <CancellationPanel cancellation={cancellation} />
 
       <section className="grid gap-3 md:grid-cols-3">
         <StepCell

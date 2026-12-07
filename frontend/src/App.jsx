@@ -10,17 +10,22 @@ import {
 import Badge from "./components/Badge";
 import ConfirmDialog from "./components/ConfirmDialog";
 import ThemeToggle from "./components/ThemeToggle";
+import TutorialBot from "./components/TutorialBot";
 import Dashboard from "./pages/Dashboard";
 import DisruptionDetail from "./pages/DisruptionDetail";
 import Disruptions from "./pages/Disruptions";
 import FlightDetail from "./pages/FlightDetail";
 import Flights from "./pages/Flights";
+import Network from "./pages/Network";
 import Timeline from "./pages/Timeline";
+import Turnaround from "./pages/Turnaround";
 import { apiPost } from "./services/api";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", end: true },
   { to: "/flights", label: "Flights" },
+  { to: "/turnaround", label: "Turnaround" },
+  { to: "/network", label: "Network" },
   { to: "/disruptions", label: "Disruptions" },
   { to: "/activity", label: "Timeline" },
 ];
@@ -28,6 +33,8 @@ const NAV_ITEMS = [
 const PAGE_TITLES = {
   "/": "Operations overview",
   "/flights": "Flights",
+  "/turnaround": "Turnaround board",
+  "/network": "Network reference",
   "/disruptions": "Disruptions",
   "/activity": "Timeline",
 };
@@ -142,6 +149,8 @@ function Shell() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/flights" element={<Flights />} />
             <Route path="/flights/:flightId" element={<FlightDetail />} />
+            <Route path="/turnaround" element={<Turnaround />} />
+            <Route path="/network" element={<Network />} />
             <Route path="/disruptions" element={<Disruptions />} />
             <Route path="/activity" element={<Timeline />} />
             <Route
@@ -158,6 +167,8 @@ function Shell() {
           and the recovery planner (Groq or deterministic fallback) are live; no
           real notification is ever sent.
         </footer>
+
+        <TutorialBot />
 
         <ConfirmDialog
           open={resetOpen}

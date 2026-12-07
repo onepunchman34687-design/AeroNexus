@@ -25,6 +25,9 @@ const FEATURED_CARDS = [
 const INVENTORY_CARDS = [
   { key: "flights", label: "Flights", hint: "in the schedule" },
   { key: "airports", label: "Airports", hint: "monitored" },
+  { key: "countries", label: "Countries", hint: "in the network" },
+  { key: "airlines", label: "Carriers", hint: "IATA airlines" },
+  { key: "aircraft", label: "Aircraft", hint: "tails in rotation" },
   { key: "gates", label: "Gates", hint: "across all terminals" },
   { key: "passengers", label: "Passengers", hint: "on record" },
   { key: "bookings", label: "Bookings", hint: "demo records" },
@@ -237,7 +240,7 @@ export default function Dashboard() {
         })}
       </section>
 
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+      <section className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
         {INVENTORY_CARDS.map((card) => (
           <div
             key={card.key}
@@ -339,7 +342,12 @@ export default function Dashboard() {
 
       <section className="rounded-card border border-line bg-surface shadow-card">
         <div className="border-b border-line px-4 py-3">
-          <h2 className="text-base font-semibold text-ink">Airports</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-base font-semibold text-ink">Airports</h2>
+            <Link to="/network" className="text-xs text-accent hover:underline">
+              Network reference →
+            </Link>
+          </div>
         </div>
         <table className="w-full text-left text-sm">
           <thead className="text-xs uppercase tracking-wide text-muted">
@@ -347,6 +355,8 @@ export default function Dashboard() {
               <th scope="col" className="px-4 py-2.5 font-medium">Code</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Airport</th>
               <th scope="col" className="px-4 py-2.5 font-medium">City</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Country</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">UTC</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Gates</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Available</th>
               <th scope="col" className="px-4 py-2.5 font-medium">Flights</th>
@@ -360,6 +370,13 @@ export default function Dashboard() {
                 </td>
                 <td className="px-4 py-3 text-ink">{airport.name}</td>
                 <td className="px-4 py-3 text-ink-muted">{airport.city}</td>
+                <td className="px-4 py-3 text-xs text-ink-muted">
+                  {airport.country}
+                </td>
+                <td className="px-4 py-3 tabular-nums text-xs text-ink-muted">
+                  {airport.timezone_offset >= 0 ? "+" : "−"}
+                  {Math.abs(airport.timezone_offset)}
+                </td>
                 <td className="px-4 py-3 tabular-nums text-ink-muted">
                   {airport.gates}
                 </td>

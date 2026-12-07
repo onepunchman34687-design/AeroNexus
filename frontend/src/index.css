@@ -118,13 +118,35 @@ body {
 }
 
 /*
-  Circular theme reveal. The default root cross-fade is disabled and the new
-  snapshot is clipped to a growing circle from the toggle's origin.
+  Theme switch: a short native cross-fade of the two rendered states. Opacity
+  runs on the compositor, so it stays smooth even on a dense dashboard.
 */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   mix-blend-mode: normal;
+}
+
+/* Fallback for browsers without View Transitions: fade colours, not snap. */
+html.theme-fade,
+html.theme-fade body,
+html.theme-fade body * {
+  transition:
+    background-color 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    fill 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    stroke 260ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 260ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-fade,
+  html.theme-fade body,
+  html.theme-fade body * {
+    transition: none !important;
+  }
 }
 
 /* Cascade trees get less indentation per level on narrow screens. */

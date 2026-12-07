@@ -17,15 +17,22 @@ from app import create_app  # noqa: E402
 from app.models import (  # noqa: E402
     ActivityLog,
     Aircraft,
+    Airline,
     Airport,
+    BaggageBelt,
+    BaggageRecovery,
+    BaggageScan,
     BaggageTransfer,
+    BoardingBridge,
     Booking,
+    CheckInCounter,
     Crew,
     CrewAssignment,
     Disruption,
     Flight,
     Gate,
     Passenger,
+    TurnaroundTask,
     db,
 )
 
@@ -186,7 +193,7 @@ def seed(app=None):
     """
     app = app or create_app()
     with app.app_context():
-        print("Dropping and recreating all 17 tables...")
+        print("Dropping and recreating all 19 tables...")
         db.drop_all()
         db.create_all()
 
@@ -215,16 +222,57 @@ def seed(app=None):
             gates_by_airport[code] = gates
         db.session.flush()
 
+        # -- boarding bridges (one per gate) --------------------------------
+        for code, gates in gates_by_airport.items():
+            for gate in gates:
+                db.session.add(
+                    BoardingBridge(
+                        gate_id=gate.id,
+                        bridge_code=f"BB-{gate.gate_code}",
+                        status="available",
+                    )
+                )
+        db.session.flush()
+
+        # -- check-in counters (2 per airport) ------------------------------
+        for code, airport in airports_by_code.items():
+            for i in range(1, 3):
+                db.session.add(
+                    CheckInCounter(
+                        airport_id=airport.id,
+                        counter_code=f"CI-{code}-{i}",
+                        status="available",
+                    )
+                )
+        db.session.flush()
+
+        # -- baggage belts (2 per airport) ----------------------------------
+        for code, airport in airports_by_code.items():
+            for i in range(1, 3):
+                db.session.add(
+                    BaggageBelt(
+                        airport_id=airport.id,
+                        belt_code=f"BL-{code}-{i}",
+                        status="available",
+                    )
+                )
+        db.session.flush()
+
         # -- aircraft -------------------------------------------------------
         aircraft_by_tail = {}
         for tail, aircraft_type, turnaround in AIRCRAFT:
             aircraft = Aircraft(
                 tail_number=tail,
                 aircraft_type=aircraft_type,
+                airline_code="AI",
                 min_turnaround_minutes=turnaround,
             )
             db.session.add(aircraft)
             aircraft_by_tail[tail] = aircraft
+        db.session.flush()
+
+        # -- airlines -------------------------------------------------------
+        db.session.add(Airline(iata_code="AI", name="Air India"))
         db.session.flush()
 
         # -- flights --------------------------------------------------------
@@ -256,6 +304,7 @@ def seed(app=None):
             flight = Flight(
                 flight_number=number,
                 airline=airline,
+                airline_code=number[:2],
                 airport_id=airports_by_code[home_code].id,
                 departure_airport=dep,
                 arrival_airport=arr,
@@ -274,6 +323,16 @@ def seed(app=None):
             )
             db.session.add(flight)
             flights_by_number[number] = flight
+        db.session.flush()
+
+        # -- turnaround tasks (Priority 1: ground handling milestones) -----
+        # Build a checklist for each departure flight.
+        from app.services import turnaround_service
+        for number in FLIGHTS:
+            flight = flights_by_number[number[0]]
+            tasks = turnaround_service.build_tasks(flight)
+            for task in tasks:
+                db.session.add(task)
         db.session.flush()
 
         # -- passengers -----------------------------------------------------
@@ -353,6 +412,54 @@ def seed(app=None):
                 )
             )
 
+        # -- baggage scans (Priority 3: per-bag tracking) ----------------------
+        # Track each of the 5 connection bags through the baggage journey on
+        # AI101 -> AI201 (HYD -> BOM).  Scans: check_in, security, sort,
+        # loaded onto AI101.
+        scan_locations = [
+            ("check_in", dt("09:00"), "T1", "scanned"),
+            ("security", dt("09:10"), "T1", "scanned"),
+            ("sort", dt("09:20"), "T1", "scanned"),
+            ("loaded", dt("09:40"), "T1", "loaded"),
+        ]
+        for pax_ref in ("PAX001", "PAX002", "PAX003", "PAX004", "PAX005"):
+            booking = bookings_by_reference[
+                next(b[0] for b in BOOKINGS if b[1] == pax_ref and b[2] == "AI101")
+            ]
+            for loc, scan_time, terminal, status in scan_locations:
+                # Find a baggage belt at HYD airport for this scan
+                belt = BaggageBelt.query.filter_by(airport_id=airports_by_code["HYD"].id).first()
+                db.session.add(
+                    BaggageScan(
+                        bag_tag=f"BAG-{pax_ref}",
+                        booking_id=booking.id,
+                        flight_id=flights_by_number["AI101"].id,
+                        scan_location=loc,
+                        scan_time=scan_time,
+                        terminal=terminal,
+                        belt_id=belt.id if belt else None,
+                        scan_status=status,
+                        notes=f"Bag {pax_ref} scanned at {loc} for AI101",
+                    )
+                )
+
+        # -- baggage recovery (Priority 3: delayed/misrouted bag recovery) ---
+        # One bag (PAX003) is flagged for recovery due to tight connection.
+        pax003_transfer = BaggageTransfer.query.filter_by(
+            passenger_id=passengers_by_reference["PAX003"].id
+        ).first()
+        db.session.add(
+            BaggageRecovery(
+                bag_tag="BAG-PAX003",
+                transfer_id=pax003_transfer.id if pax003_transfer else None,
+                flight_id=flights_by_number["AI201"].id,
+                recovery_status="pending",
+                reason="Tight connection window: bag may not make AI201",
+                action_description="Expedited transfer via baggage belt B4",
+                assigned_staff="Ground Crew HYD",
+            )
+        )
+
         # -- baseline activity entry ----------------------------------------
         db.session.add(
             ActivityLog(
@@ -380,6 +487,13 @@ def seed(app=None):
         print(f"  crew               : {Crew.query.count()}")
         print(f"  crew assignments   : {CrewAssignment.query.count()}")
         print(f"  baggage transfers  : {BaggageTransfer.query.count()}")
+        print(f"  turnaround tasks   : {TurnaroundTask.query.count()}")
+        print(f"  boarding bridges   : {BoardingBridge.query.count()}")
+        print(f"  check-in counters  : {CheckInCounter.query.count()}")
+        print(f"  baggage belts      : {BaggageBelt.query.count()}")
+        print(f"  airlines           : {Airline.query.count()}")
+        print(f"  baggage scans      : {BaggageScan.query.count()}")
+        print(f"  baggage recoveries : {BaggageRecovery.query.count()}")
         print(f"  disruptions        : {Disruption.query.count()}")
 
         ai101 = flights_by_number["AI101"]
@@ -495,6 +609,20 @@ def verify_seed_data():
             hours <= 12.0,
             f"{assignment.crew.crew_reference} {hours}",
         )
+
+    # Baggage scan coverage: each of the 5 connection bags has scans
+    baggage_scan_count = BaggageScan.query.count()
+    expect("baggage scans seeded", baggage_scan_count >= 1, f"count={baggage_scan_count}")
+    expect("5 bags have scans", baggage_scan_count >= 5, f"count={baggage_scan_count}")
+    # Scan statuses are valid
+    expect("valid scan statuses", 
+        BaggageScan.query.filter(BaggageScan.scan_status.in_(['scanned','loaded','transferred','delivered','at_risk','missing'])).count() == baggage_scan_count)
+    # Baggage recovery: at least one recovery record exists
+    recovery_count = BaggageRecovery.query.count()
+    expect("baggage recovery seeded", recovery_count >= 1, f"count={recovery_count}")
+    # Pending recovery exists for connection-risk bag
+    expect("pending recovery exists", 
+        BaggageRecovery.query.filter_by(recovery_status="pending").count() >= 1)
 
     print(f"Seed verification    : {len(checks)}/{len(checks)} checks passed")
 

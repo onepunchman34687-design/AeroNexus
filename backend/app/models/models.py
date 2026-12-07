@@ -100,6 +100,8 @@ class Aircraft(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     tail_number = db.Column(db.String(20), unique=True, nullable=False)
     aircraft_type = db.Column(db.String(50), nullable=False)
+    # IATA code of the carrier operating the airframe (see airlines).
+    airline_code = db.Column(db.String(10), nullable=True)
     min_turnaround_minutes = db.Column(db.Integer, default=45, nullable=False)
 
     flights = db.relationship("Flight", back_populates="aircraft")
@@ -129,6 +131,8 @@ class Flight(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     flight_number = db.Column(db.String(20), unique=True, nullable=False)
     airline = db.Column(db.String(100), nullable=False)
+    # IATA code of the carrier; the prefix of the flight number (AI101 -> AI).
+    airline_code = db.Column(db.String(10), nullable=True)
     # Home airport for this record (the departure airport when we manage it).
     airport_id = db.Column(db.Integer, db.ForeignKey("airports.id"), nullable=False)
     departure_airport = db.Column(db.String(10), nullable=False)
@@ -157,12 +161,18 @@ class Flight(db.Model):
         cascade="all, delete-orphan",
     )
     disruptions = db.relationship("Disruption", back_populates="flight")
+    turnaround_tasks = db.relationship(
+        "TurnaroundTask",
+        back_populates="flight",
+        cascade="all, delete-orphan",
+    )
 
     def to_dict(self):
         return {
             "id": self.id,
             "flight_number": self.flight_number,
             "airline": self.airline,
+            "airline_code": self.airline_code,
             "airport_id": self.airport_id,
             "departure_airport": self.departure_airport,
             "arrival_airport": self.arrival_airport,
@@ -739,4 +749,284 @@ class NotificationLog(db.Model):
             "message": self.message,
             "delivery_status": self.delivery_status,
             "created_at": iso(self.created_at),
+        }
+
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Airline (reference data for the network view)
+# ---------------------------------------------------------------------------
+class Airline(db.Model):
+    __tablename__ = "airlines"
+
+    id = db.Column(db.Integer, primary_key=True)
+    iata_code = db.Column(db.String(10), unique=True, nullable=False)
+    name = db.Column(db.String(100), nullable=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "iata_code": self.iata_code,
+            "name": self.name,
+        }
+
+
+# ---------------------------------------------------------------------------
+# Cancellation (Priority 1 - cancellation flow record)
+# ---------------------------------------------------------------------------
+class Cancellation(db.Model):
+    __tablename__ = "cancellations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    disruption_id = db.Column(
+        db.Integer, db.ForeignKey("disruptions.id"), nullable=False
+    )
+    flight_id = db.Column(db.Integer, db.ForeignKey("flights.id"), nullable=False)
+    cause_category = db.Column(db.String(100), nullable=False)
+    cause_code = db.Column(db.String(10), nullable=True)
+    affected_passengers = db.Column(db.Integer, default=0, nullable=False)
+    identified_passengers = db.Column(db.Integer, default=0, nullable=False)
+    affected_bags = db.Column(db.Integer, default=0, nullable=False)
+    broken_rotation_json = db.Column(db.Text, nullable=True)
+    rebooking_json = db.Column(db.Text, nullable=True)
+
+    disruption = db.relationship("Disruption")
+    flight = db.relationship("Flight")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "disruption_id": self.disruption_id,
+            "flight_id": self.flight_id,
+            "flight_number": self.flight.flight_number if self.flight else None,
+            "cause_category": self.cause_category,
+            "cause_code": self.cause_code,
+            "affected_passengers": self.affected_passengers,
+            "identified_passengers": self.identified_passengers,
+            "affected_bags": self.affected_bags,
+        }
+
+
+# ---------------------------------------------------------------------------
+# TurnaroundTask (Priority 1 - ground handling milestones)
+# ---------------------------------------------------------------------------
+class TurnaroundTask(db.Model):
+    __tablename__ = "turnaround_tasks"
+    __table_args__ = (
+        db.CheckConstraint(
+            "status IN ('pending', 'in_progress', 'completed', 'blocked')",
+            name="ck_turnaround_task_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    flight_id = db.Column(
+        db.Integer, db.ForeignKey("flights.id"), nullable=False
+    )
+    task_code = db.Column(db.String(20), nullable=False)
+    task_name = db.Column(db.String(100), nullable=False)
+    owner = db.Column(db.String(100), nullable=False)
+    target_time = db.Column(db.DateTime, nullable=False)
+    actual_time = db.Column(db.DateTime, nullable=True)
+    status = db.Column(db.String(20), default="pending", nullable=False)
+    blocker = db.Column(db.String(200), nullable=True)
+    impact_minutes = db.Column(db.Integer, default=0, nullable=False)
+
+    flight = db.relationship("Flight", back_populates="turnaround_tasks")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "flight_id": self.flight_id,
+            "flight_number": self.flight.flight_number if self.flight else None,
+            "task_code": self.task_code,
+            "task_name": self.task_name,
+            "owner": self.owner,
+            "target_time": iso(self.target_time),
+            "actual_time": iso(self.actual_time),
+            "status": self.status,
+            "blocker": self.blocker,
+            "impact_minutes": self.impact_minutes,
+        }
+
+
+# ---------------------------------------------------------------------------
+# BoardingBridge (Priority 2 - shared resource planning)
+# ---------------------------------------------------------------------------
+class BoardingBridge(db.Model):
+    __tablename__ = "boarding_bridges"
+    __table_args__ = (
+        db.CheckConstraint(
+            "status IN ('available', 'occupied', 'maintenance', 'closed')",
+            name="ck_boarding_bridge_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    gate_id = db.Column(db.Integer, db.ForeignKey("gates.id"), nullable=False)
+    bridge_code = db.Column(db.String(20), nullable=False)
+    status = db.Column(db.String(20), default="available", nullable=False)
+
+    gate = db.relationship("Gate")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "gate_id": self.gate_id,
+            "gate_code": self.gate.gate_code if self.gate else None,
+            "bridge_code": self.bridge_code,
+            "status": self.status,
+        }
+
+
+# ---------------------------------------------------------------------------
+# CheckInCounter (Priority 2 - shared resource planning)
+# ---------------------------------------------------------------------------
+class CheckInCounter(db.Model):
+    __tablename__ = "check_in_counters"
+    __table_args__ = (
+        db.CheckConstraint(
+            "status IN ('available', 'occupied', 'maintenance', 'closed')",
+            name="ck_checkin_counter_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    airport_id = db.Column(
+        db.Integer, db.ForeignKey("airports.id"), nullable=False
+    )
+    counter_code = db.Column(db.String(20), nullable=False)
+    status = db.Column(db.String(20), default="available", nullable=False)
+
+    airport = db.relationship("Airport")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "airport_id": self.airport_id,
+            "airport_code": self.airport.airport_code if self.airport else None,
+            "counter_code": self.counter_code,
+            "status": self.status,
+        }
+
+
+# ---------------------------------------------------------------------------
+# BaggageBelt (Priority 2 - shared resource planning)
+# ---------------------------------------------------------------------------
+class BaggageBelt(db.Model):
+    __tablename__ = "baggage_belts"
+    __table_args__ = (
+        db.CheckConstraint(
+            "status IN ('available', 'occupied', 'maintenance', 'closed')",
+            name="ck_baggage_belt_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    airport_id = db.Column(
+        db.Integer, db.ForeignKey("airports.id"), nullable=False
+    )
+    belt_code = db.Column(db.String(20), nullable=False)
+    status = db.Column(db.String(20), default="available", nullable=False)
+
+    airport = db.relationship("Airport")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "airport_id": self.airport_id,
+            "airport_code": self.airport.airport_code if self.airport else None,
+            "belt_code": self.belt_code,
+            "status": self.status,
+        }
+
+
+# ----------------------------------------------------------
+# baggage_scans - per-bag scan events (Priority 3)
+# ---------------------------------------------------------------------------
+class BaggageScan(db.Model):
+    __tablename__ = "baggage_scans"
+    __table_args__ = (
+        db.CheckConstraint(
+            "scan_location IN ('check_in', 'security', 'sort', 'hold', "
+            "'transfer', 'carousel', 'loaded')",
+            name="ck_baggage_scan_location",
+        ),
+        db.CheckConstraint(
+            "scan_status IN ('scanned', 'loaded', 'transferred', 'delivered', "
+            "'at_risk', 'missing')",
+            name="ck_baggage_scan_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    bag_tag = db.Column(db.String(20), nullable=False, index=True)
+    booking_id = db.Column(db.Integer, db.ForeignKey("bookings.id"), nullable=True)
+    flight_id = db.Column(db.Integer, db.ForeignKey("flights.id"), nullable=False)
+    scan_location = db.Column(db.String(20), nullable=False)
+    scan_time = db.Column(db.DateTime, nullable=False)
+    terminal = db.Column(db.String(10), nullable=True)
+    belt_id = db.Column(db.Integer, db.ForeignKey("baggage_belts.id"), nullable=True)
+    scan_status = db.Column(db.String(20), default="scanned", nullable=False)
+    notes = db.Column(db.String(200), nullable=True)
+
+    flight = db.relationship("Flight")
+    booking = db.relationship("Booking")
+    belt = db.relationship("BaggageBelt")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "bag_tag": self.bag_tag,
+            "booking_id": self.booking_id,
+            "flight_id": self.flight_id,
+            "flight_number": self.flight.flight_number if self.flight else None,
+            "scan_location": self.scan_location,
+            "scan_time": iso(self.scan_time),
+            "terminal": self.terminal,
+            "belt_id": self.belt_id,
+            "scan_status": self.scan_status,
+            "notes": self.notes,
+        }
+
+
+# ---------------------------------------------------------------------------
+# baggage_recovery - recovery actions for delayed/misrouted bags (Priority 3)
+# ---------------------------------------------------------------------------
+class BaggageRecovery(db.Model):
+    __tablename__ = "baggage_recovery"
+    __table_args__ = (
+        db.CheckConstraint(
+            "recovery_status IN ('pending', 'in_progress', 'recovered', 'failed')",
+            name="ck_baggage_recovery_status",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    bag_tag = db.Column(db.String(20), nullable=False, index=True)
+    transfer_id = db.Column(
+        db.Integer, db.ForeignKey("baggage_transfers.id"), nullable=True
+    )
+    flight_id = db.Column(db.Integer, db.ForeignKey("flights.id"), nullable=True)
+    recovery_status = db.Column(db.String(20), default="pending", nullable=False)
+    reason = db.Column(db.String(200), nullable=True)
+    action_description = db.Column(db.Text, nullable=True)
+    assigned_staff = db.Column(db.String(100), nullable=True)
+    created_at = db.Column(db.DateTime, default=now_ist, nullable=False)
+    resolved_at = db.Column(db.DateTime, nullable=True)
+
+    transfer = db.relationship("BaggageTransfer")
+    flight = db.relationship("Flight")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "bag_tag": self.bag_tag,
+            "transfer_id": self.transfer_id,
+            "flight_id": self.flight_id,
+            "recovery_status": self.recovery_status,
+            "reason": self.reason,
+            "action_description": self.action_description,
+            "assigned_staff": self.assigned_staff,
+            "created_at": iso(self.created_at),
+            "resolved_at": iso(self.resolved_at),
         }

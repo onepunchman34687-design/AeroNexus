@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 
 const STORAGE_KEY = "aeronexus-theme";
 const OPTIONS = ["light", "dark", "system"];
-const DURATION = 460;
-const EASING = "cubic-bezier(0.65, 0, 0.35, 1)";
+// Matches the view-transition / theme-fade duration in index.css.
+const FADE_MS = 260;
+
+let fadeTimer;
 
 function readPreference() {
   try {
@@ -22,8 +24,9 @@ function systemTheme() {
 
 /**
  * Theme preference: "light" | "dark" | "system" (persisted).
- * Switching uses the View Transitions API for a circular reveal from the
- * toggle, and falls back to an instant switch where it is unsupported.
+ * Switching cross-fades the two rendered states with the View Transitions API
+ * (a compositor-friendly opacity fade), or briefly enables CSS colour
+ * transitions where that API is unavailable. Reduced motion switches instantly.
  */
 export function useTheme() {
   const [preference, setPreferenceState] = useState(readPreference);
@@ -49,7 +52,7 @@ export function useTheme() {
   }, [preference]);
 
   const setPreference = useCallback(
-    (next, origin) => {
+    (next) => {
       if (!OPTIONS.includes(next) || next === preference) return;
 
       const nextResolved = next === "system" ? systemTheme() : next;
@@ -66,34 +69,24 @@ export function useTheme() {
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
         .matches;
 
-      if (!document.startViewTransition || nextResolved === resolved || reduceMotion) {
+      if (reduceMotion || nextResolved === resolved) {
         apply();
-      } else {
-        const x = origin?.x ?? window.innerWidth - 48;
-        const y = origin?.y ?? 48;
-        const radius = Math.hypot(
-          Math.max(x, window.innerWidth - x),
-          Math.max(y, window.innerHeight - y)
-        );
-
+      } else if (document.startViewTransition) {
         try {
-          const transition = document.startViewTransition(apply);
-          transition.ready
-            .then(() => {
-              document.documentElement.animate(
-                {
-                  clipPath: [
-                    `circle(0px at ${x}px ${y}px)`,
-                    `circle(${radius}px at ${x}px ${y}px)`,
-                  ],
-                },
-                { duration: DURATION, easing: EASING, pseudoElement: "::view-transition-new(root)" }
-              );
-            })
-            .catch(() => {});
+          document.startViewTransition(apply);
         } catch {
           apply();
         }
+      } else {
+        // No View Transitions: fade the affected colours instead of snapping.
+        const root = document.documentElement;
+        root.classList.add("theme-fade");
+        apply();
+        window.clearTimeout(fadeTimer);
+        fadeTimer = window.setTimeout(
+          () => root.classList.remove("theme-fade"),
+          FADE_MS + 40
+        );
       }
 
       setPreferenceState(next);

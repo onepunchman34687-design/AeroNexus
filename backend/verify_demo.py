@@ -337,6 +337,52 @@ with app.app_context():
     check("cascade impacts persisted",
           CascadeImpact.query.count() == 9, str(CascadeImpact.query.count()))
 
+# ------------------------------------------------ Priority 3: baggage scan / recovery (in-process)
+from app.models import BaggageScan, BaggageRecovery  # noqa: E402
+
+# ------------------------------------------------ Priority 1 & 2: turnaround, resources, airline (in-process)
+from app.models import (  # noqa: E402
+    Airline,
+    BaggageBelt,
+    BoardingBridge,
+    CheckInCounter,
+    TurnaroundTask,
+)
+
+with app.app_context():
+    check("airline seeded", Airline.query.count() >= 1, str(Airline.query.count()))
+    check("boarding bridges seeded >= 15",
+          BoardingBridge.query.count() >= 15, str(BoardingBridge.query.count()))
+    check("check-in counters seeded >= 6",
+          CheckInCounter.query.count() >= 6, str(CheckInCounter.query.count()))
+    check("baggage belts seeded >= 6",
+          BaggageBelt.query.count() >= 6, str(BaggageBelt.query.count()))
+    check("turnaround tasks seeded >= 72",
+          TurnaroundTask.query.count() >= 72, str(TurnaroundTask.query.count()))
+    check("turnaround tasks have flight_id",
+          TurnaroundTask.query.filter(TurnaroundTask.flight_id.isnot(None)).count() == TurnaroundTask.query.count())
+    check("scan belt_id references baggage_belt",
+          db.session.query(BaggageScan).filter(BaggageScan.belt_id.isnot(None)).count() >= 1)
+
+with app.app_context():
+    check("baggage scans seeded >= 20",
+          BaggageScan.query.count() >= 20, str(BaggageScan.query.count()))
+    check("5 unique bags tracked",
+          len({s.bag_tag for s in BaggageScan.query.all()}) == 5,
+          str(len({s.bag_tag for s in BaggageScan.query.all()})))
+    check("scan locations include check_in",
+          BaggageScan.query.filter_by(scan_location="check_in").count() >= 5)
+    check("scan locations include loaded",
+          BaggageScan.query.filter_by(scan_location="loaded").count() >= 5)
+    check("baggage recovery seeded",
+          BaggageRecovery.query.count() >= 1, str(BaggageRecovery.query.count()))
+    check("recovery pending at baseline",
+          BaggageRecovery.query.filter_by(recovery_status="pending").count() >= 1)
+    check("recovery bag tag matches",
+          BaggageRecovery.query.first().bag_tag == "BAG-PAX003")
+    check("recovery has assigned staff",
+          BaggageRecovery.query.first().assigned_staff is not None)
+
 # ---------------------------------------------------------------- Phase 5
 status, activity = call("GET", "/api/activity?limit=100")
 check("activity 200", status == 200)

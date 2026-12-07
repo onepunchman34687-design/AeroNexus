@@ -23,7 +23,10 @@ def create_app(config_class=Config):
     from app.routes.dashboard import dashboard_bp
     from app.routes.disruptions import disruptions_bp
     from app.routes.flights import flights_bp
+    from app.routes.network import network_bp
     from app.routes.ops import ops_bp
+    from app.routes.resources import resources_bp
+    from app.routes.turnaround import turnaround_bp
 
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(flights_bp)
@@ -31,6 +34,9 @@ def create_app(config_class=Config):
     app.register_blueprint(agents_bp)
     app.register_blueprint(cascade_bp)
     app.register_blueprint(ops_bp)
+    app.register_blueprint(network_bp)
+    app.register_blueprint(resources_bp)
+    app.register_blueprint(turnaround_bp)
 
     @app.get("/api/health")
     def health():

@@ -60,11 +60,12 @@ export default function Disruptions() {
 
       {disruptions.length > 0 && (
         <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-card">
-          <table className="w-full min-w-[880px] text-left text-sm">
+          <table className="w-full min-w-[980px] text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-muted">
               <tr className="border-b border-line">
                 <th scope="col" className="px-4 py-2.5 font-medium">Flight</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">Type</th>
+                <th scope="col" className="px-4 py-2.5 font-medium">Cause / code</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">Delay</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">Severity</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">Analysis</th>
@@ -92,6 +93,20 @@ export default function Disruptions() {
                   </td>
                   <td className="px-4 py-3 capitalize text-ink-muted">
                     {disruption.disruption_type}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-ink-muted">
+                    {disruption.cancellation_cause ? (
+                      <span>{disruption.cancellation_cause}</span>
+                    ) : disruption.delay_code != null ? (
+                      <span className="font-mono">
+                        {String(disruption.delay_code).padStart(2, "0")}
+                        {disruption.delay_code_letter
+                          ? ` (${disruption.delay_code_letter})`
+                          : ""}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td className="px-4 py-3 tabular-nums text-ink-muted">
                     {disruption.delay_minutes} min
