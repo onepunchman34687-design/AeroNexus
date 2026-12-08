@@ -12,6 +12,7 @@ import json
 
 from flask_sqlalchemy import SQLAlchemy
 
+from app.data.network import AIRLINE_META, AIRPORT_META
 from app.services.clock import now_ist
 
 db = SQLAlchemy()
@@ -44,6 +45,19 @@ class Airport(db.Model):
             "name": self.name,
             "city": self.city,
             "country": self.country,
+            # Published reference detail (ICAO indicator, UTC offset, terminals,
+            # runways, hub carrier) kept outside the demo schema.
+            "icao_code": AIRPORT_META.get(self.airport_code, {}).get("icao_code"),
+            "timezone_offset": AIRPORT_META.get(self.airport_code, {}).get(
+                "timezone_offset"
+            ),
+            "terminals": AIRPORT_META.get(self.airport_code, {}).get("terminals"),
+            "runway_count": AIRPORT_META.get(self.airport_code, {}).get(
+                "runway_count"
+            ),
+            "hub_airline_code": AIRPORT_META.get(self.airport_code, {}).get(
+                "hub_airline_code"
+            ),
         }
 
     def to_summary(self):
@@ -767,6 +781,8 @@ class Airline(db.Model):
             "id": self.id,
             "iata_code": self.iata_code,
             "name": self.name,
+            "icao_code": AIRLINE_META.get(self.iata_code, {}).get("icao_code"),
+            "country": AIRLINE_META.get(self.iata_code, {}).get("country"),
         }
 
 

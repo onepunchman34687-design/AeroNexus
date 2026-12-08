@@ -17,6 +17,7 @@ import Disruptions from "./pages/Disruptions";
 import FlightDetail from "./pages/FlightDetail";
 import Flights from "./pages/Flights";
 import Network from "./pages/Network";
+import Resources from "./pages/Resources";
 import Timeline from "./pages/Timeline";
 import Turnaround from "./pages/Turnaround";
 import { apiPost } from "./services/api";
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { to: "/", label: "Dashboard", end: true },
   { to: "/flights", label: "Flights" },
   { to: "/turnaround", label: "Turnaround" },
+  { to: "/resources", label: "Resources" },
   { to: "/network", label: "Network" },
   { to: "/disruptions", label: "Disruptions" },
   { to: "/activity", label: "Timeline" },
@@ -34,6 +36,7 @@ const PAGE_TITLES = {
   "/": "Operations overview",
   "/flights": "Flights",
   "/turnaround": "Turnaround board",
+  "/resources": "Resource planning",
   "/network": "Network reference",
   "/disruptions": "Disruptions",
   "/activity": "Timeline",
@@ -150,6 +153,7 @@ function Shell() {
             <Route path="/flights" element={<Flights />} />
             <Route path="/flights/:flightId" element={<FlightDetail />} />
             <Route path="/turnaround" element={<Turnaround />} />
+            <Route path="/resources" element={<Resources />} />
             <Route path="/network" element={<Network />} />
             <Route path="/disruptions" element={<Disruptions />} />
             <Route path="/activity" element={<Timeline />} />

@@ -74,11 +74,12 @@ def projected_delay_minutes(flight):
             )
             delay = max(delay, late)
         elif task.status in ("pending", "in_progress") and task.target_time:
-            # An in-progress or pending task past its target time contributes
-            # to the delay projection.
+            # An in-progress or pending task past its target time contributes to
+            # the delay projection, capped at the milestone's modelled impact: a
+            # task stalled for hours cannot cost more than the delay it causes.
             if now > task.target_time:
                 late = int((now - task.target_time).total_seconds() // 60)
-                delay = max(delay, late)
+                delay = max(delay, min(late, task.impact_minutes))
     return max(0, delay)
 
 
@@ -110,12 +111,10 @@ def summarise(flight):
         "aircraft_tail": flight.aircraft.tail_number if flight.aircraft else None,
         "scheduled_departure": flight.scheduled_departure.isoformat(),
         "estimated_departure": flight.estimated_departure.isoformat(),
-        "projected_departure": (
-            max(
-                flight.scheduled_departure + timedelta(minutes=turnaround_delay),
-                flight_estimated,
-            ).isoformat(),
-        ),
+        "projected_departure": max(
+            flight.scheduled_departure + timedelta(minutes=turnaround_delay),
+            flight_estimated,
+        ).isoformat(),
         "projected_delay_minutes": delay,
         "total_tasks": total,
         "completed_tasks": completed,

@@ -35,6 +35,19 @@ AIRPORTS = [
     ("HKG", "VHHH", "Hong Kong International Airport", "Hong Kong", "Hong Kong SAR", 8.0, 22.3080, 113.9185, 1, 3, "CX"),
 ]
 
+# Per-code reference detail, so an Airport row keeps only what the demo needs
+# (code, name, city, country) and still reports the published identifiers.
+AIRPORT_META = {
+    code: {
+        "icao_code": icao,
+        "timezone_offset": offset,
+        "terminals": terminals,
+        "runway_count": runways,
+        "hub_airline_code": hub,
+    }
+    for (code, icao, _name, _city, _country, offset, _lat, _lon, terminals, runways, hub) in AIRPORTS
+}
+
 # (iata, icao, name, country)
 AIRLINES = [
     ("AI", "AIC", "Air India", "India"),
@@ -48,6 +61,11 @@ AIRLINES = [
     ("TK", "THY", "Turkish Airlines", "Turkey"),
     ("CX", "CPA", "Cathay Pacific", "Hong Kong SAR"),
 ]
+
+AIRLINE_META = {
+    iata: {"icao_code": icao, "country": country}
+    for (iata, icao, _name, country) in AIRLINES
+}
 
 # The original demo airports keep the exact first 15 gate rows so the baseline
 # IDs used by the cascade checks never move.
