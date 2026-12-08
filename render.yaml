@@ -6,8 +6,9 @@
 #
 # SQLite warning: with no DATABASE_URL the API uses backend/aeronexus.db on the
 # service's ephemeral disk. This blueprint deliberately attaches no disk, so
-# every restart/redeploy starts from a fresh, auto-seeded baseline. See
-# docs/DEPLOY.md for what that costs and for the managed Postgres upgrade path.
+# every restart/redeploy starts from a fresh, auto-seeded baseline. To keep the
+# data, create a managed Postgres instance and set DATABASE_URL on the service
+# (postgres:// and postgresql:// URLs are accepted) — see §6 of docs/DEPLOY.md.
 
 services:
   - type: web

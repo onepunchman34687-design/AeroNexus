@@ -2,10 +2,16 @@
 
 from flask import Flask, jsonify
 from flask_cors import CORS
+from flask_migrate import Migrate
 from werkzeug.exceptions import HTTPException
 
 from config import Config
 from app.models import db
+
+# `flask db ...` (Alembic) works against the same metadata as the app, so a
+# managed Postgres database can be brought to the current schema with
+# `FLASK_APP=wsgi flask db upgrade`.
+migrate = Migrate()
 
 
 def create_app(config_class=Config):
@@ -14,6 +20,7 @@ def create_app(config_class=Config):
     app.json.sort_keys = False
 
     db.init_app(app)
+    migrate.init_app(app, db)
 
     # Only the Vite dev server may call this API from a browser.
     CORS(app, origins=app.config["CORS_ORIGINS"])

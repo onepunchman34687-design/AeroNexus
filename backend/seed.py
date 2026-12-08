@@ -13,6 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from flask_migrate import stamp  # noqa: E402
+
 from app import create_app  # noqa: E402
 from app.models import (  # noqa: E402
     ActivityLog,
@@ -37,6 +39,10 @@ from app.models import (  # noqa: E402
 )
 
 DEMO_YEAR, DEMO_MONTH, DEMO_DAY = 2025, 8, 15
+
+# Same directory the bootstrap uses, resolved from this file so it does not
+# depend on the process' working directory.
+MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
 
 def dt(hhmm: str) -> datetime:
@@ -185,17 +191,29 @@ CREW_ASSIGNMENTS = [
 ]
 
 
-def seed(app=None):
+def seed(app=None, recreate_schema=True):
     """Reset and rebuild the demo dataset.
 
-    Called by `python seed.py` and by POST /api/admin/reset-seed. The reset
-    route passes the running app so both paths share one seeding routine.
+    Called by `python seed.py`, by POST /api/admin/reset-seed and by the
+    first-boot bootstrap. The reset route passes the running app so both paths
+    share one seeding routine.
+
+    ``recreate_schema=False`` keeps the tables created by the Alembic baseline
+    (first boot): the rows are loaded into the existing schema instead of
+    dropping and re-creating it, so ``alembic_version`` stays truthful.
     """
     app = app or create_app()
     with app.app_context():
-        print("Dropping and recreating all 19 tables...")
-        db.drop_all()
-        db.create_all()
+        if recreate_schema:
+            print(f"Dropping and recreating all {len(db.metadata.tables)} tables...")
+            db.drop_all()
+            db.create_all()
+            # The re-created schema *is* the Alembic baseline, so record it:
+            # a later `flask db upgrade` then has nothing to do instead of
+            # trying to create tables that already exist.
+            stamp(directory=str(MIGRATIONS_DIR), revision="head")
+        else:
+            print("Loading the demo dataset into the migrated schema...")
 
         # -- airports and gates --------------------------------------------
         airports_by_code = {}

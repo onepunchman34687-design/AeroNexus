@@ -17,3 +17,8 @@ waitress==3.0.2
 
 # Schema migrations (backend/migrations, Alembic revision files).
 alembic==1.20.1
+Flask-Migrate==4.0.7
+
+# PostgreSQL driver: psycopg 3 with prebuilt wheels (no local libpq needed).
+# Used when DATABASE_URL points at a managed Postgres instance.
+psycopg[binary]==3.3.10

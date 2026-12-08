@@ -23,7 +23,7 @@ first flight, with every cause and projection persisted separately.
 | --- | --- |
 | Frontend | React + Vite + JavaScript, Tailwind CSS |
 | Backend | Python 3.11+, Flask, Flask-CORS, Flask-SQLAlchemy |
-| Database | SQLite (development/demo), SQLAlchemy ORM, PostgreSQL-compatible schema |
+| Database | SQLite by default (development/demo), managed PostgreSQL via `DATABASE_URL`, SQLAlchemy ORM + Alembic |
 | AI | Groq API (optional), configurable via `GROQ_MODEL`, with deterministic fallback |
 
 The app runs **completely without a Groq API key**.

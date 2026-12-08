@@ -1,18 +1,24 @@
-"""Create, seed and verify the demo database on first boot.
+"""Bring the database to the current schema and seed the demo dataset.
 
-The SQLite file lives on the host's ephemeral disk, so a fresh deploy starts
-with an empty directory. This module makes the app self-provisioning: create
-the schema, load the 2025-08-15 demo dataset and verify it, with no manual
-`python seed.py` step.
+The demo database is provisioned from Alembic, not from ``db.create_all()``: a
+fresh (empty) SQLite file or managed Postgres database is upgraded to the latest
+revision and then seeded. That leaves ``alembic_version`` at the head revision,
+so a first boot needs no manual ``flask db stamp head`` step and later
+``flask db migrate``/``flask db upgrade`` work immediately.
 """
 
 import logging
+from pathlib import Path
 
 from sqlalchemy import inspect
 
 from app.models import Flight, db
 
 logger = logging.getLogger(__name__)
+
+# Resolved from this file so it works whatever the process' working directory
+# is (gunicorn on Render starts in backend/, tests may not).
+MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 
 # Tables that must exist before the schema counts as ready.
 REQUIRED_TABLES = ("airports", "flights", "gates")
@@ -28,10 +34,21 @@ def is_seeded() -> bool:
     return schema_is_ready() and Flight.query.count() > 0
 
 
+def upgrade_schema(revision: str = "head") -> None:
+    """Apply every Alembic revision, creating the schema on an empty database."""
+    from flask_migrate import upgrade
+
+    logger.info("Applying Alembic migrations up to %s...", revision)
+    upgrade(directory=str(MIGRATIONS_DIR), revision=revision)
+
+
 def seed_if_empty(app) -> bool:
-    """Create + seed + verify. Returns True when seeding actually ran."""
+    """Create the schema, seed and verify. Returns True when seeding ran."""
     with app.app_context():
-        db.create_all()
+        if not schema_is_ready():
+            # First boot: migrations own the schema (and record themselves in
+            # alembic_version), so no db.create_all() and no manual stamping.
+            upgrade_schema()
 
         if is_seeded():
             logger.info(
@@ -42,9 +59,8 @@ def seed_if_empty(app) -> bool:
         logger.info("Empty database detected - seeding the demo dataset...")
         from seed import seed  # lazy: seed.py imports the app factory
 
-        # seed() drops + recreates all tables, loads the dataset, prints a count
-        # summary and runs verify_seed_data() (raises if inconsistent).
-        seed(app)
+        # schema is already at head; seed() only loads and verifies the rows.
+        seed(app, recreate_schema=False)
         logger.info(
             "Demo dataset seeded and verified: %s flights.", Flight.query.count()
         )

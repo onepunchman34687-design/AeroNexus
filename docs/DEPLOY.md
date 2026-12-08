@@ -84,6 +84,7 @@ Then **Advanced → Add Environment Variable**, one per row:
 | `ENVIRONMENT` | `demo` |
 | `AUTO_SEED` | `true` |
 | `RESET_ALLOWED` | `true` |
+| `DATABASE_URL` | *(optional)* managed Postgres URL — leave unset for SQLite, see §6 |
 | `SECRET_KEY` | a long random string (Render's blueprint generates one for you) |
 | `CORS_ORIGINS` | `http://localhost:5173` for now — replaced in step 3 |
 | `GROQ_API_KEY` | *(empty / omit)* |
@@ -279,18 +280,19 @@ Expected on the free tier — see the SQLite section below. Nothing is broken.
 
 ---
 
-## 6. The SQLite reality check (read this)
+## 6. Database: SQLite for the demo, managed Postgres when the data matters
 
-The API uses SQLite at `backend/aeronexus.db` unless `DATABASE_URL` is set.
+The API reads `DATABASE_URL`. Left unset it uses SQLite at
+`backend/aeronexus.db`. Point it at Postgres and the same code runs against a
+managed instance — `backend/requirements.txt` ships `psycopg[binary]` and
+`backend/config.py` accepts `postgres://`, `postgresql://` and
+`postgresql+psycopg://`, normalising all three to the psycopg 3 driver.
 
-**What survives**
+**What SQLite costs on Render**
 
-- Everything you do during one running instance: simulated delays,
-  cancellations, agent findings, cascade traces, recovery plans, notifications,
-  timeline entries. All of it is real database rows while the instance lives.
-
-**What is lost**
-
+- Everything you do during one running instance is real database rows:
+  simulated delays, cancellations, agent findings, cascade traces, recovery
+  plans, notifications, timeline entries.
 - Render's free web service has an **ephemeral filesystem**. The file is deleted
   whenever the service restarts, redeploys, or is moved — including after the
   free tier spins the service down from inactivity, and on every `git push`
@@ -303,21 +305,56 @@ The API uses SQLite at `backend/aeronexus.db` unless `DATABASE_URL` is set.
   attach one and a single-disk SQLite does not survive scaling to more than one
   instance.
 
-**Recommended upgrade path: managed Postgres (not implemented in this commit)**
+**Switching a deployment to managed Postgres**
 
-1. Render dashboard → **New +** → **Postgres** → free plan → **Create**.
-2. Copy its **Internal Database URL** (starts `postgresql://`).
-3. On `aeronexus-api` → **Environment** → add `DATABASE_URL` = that URL.
-4. Add `psycopg[binary]` (or `psycopg2-binary`) to
-   `backend/requirements.txt`, since SQLAlchemy needs a Postgres driver.
-5. Redeploy. On first boot the app sees no tables, creates them from the models
-   and seeds the same baseline dataset — no manual migration step needed.
-6. Afterwards, schema changes should go through the existing Alembic setup in
-   `backend/migrations/` instead of `db.create_all()`.
+1. Render dashboard → **New +** → **Postgres** → pick plan and region →
+   **Create**. A paid plan is worth it if continuity matters: free databases
+   expire, and backups depend on the plan.
+2. Copy the **Internal Database URL** (starts `postgresql://`).
+3. On `aeronexus-api` → **Environment** → add `DATABASE_URL` = that URL →
+   **Save** (this redeploys).
+4. First boot runs the Alembic baseline, then seeds: the schema is created by
+   `flask db upgrade` (25 tables plus `alembic_version` at
+   `b743bd28ffb2`), the demo dataset is loaded into it, and the log ends with
+   `Seed verification : 49/49 checks passed`. There is no manual migration or
+   stamp step — a fresh database is usable straight away, its data survives
+   restarts/redeploys/spin-downs, and two instances share it.
+5. From then on, schema changes go through Alembic, not `db.create_all()`:
 
-Nothing else in the app is SQLite-specific, so this is a
-`DATABASE_URL` + driver change. Doing it removes the "state disappears on
-restart" caveat entirely. If the demo only needs to look right, SQLite is fine.
+   ```bash
+   FLASK_APP=app flask db migrate -m "add x"   # review the generated file
+   FLASK_APP=app flask db upgrade
+   ```
+
+   Never edit a revision that has already been applied anywhere. Run these with
+   `FLASK_APP=app` (not `wsgi:app`): importing `wsgi` triggers the bootstrap,
+   which would try to seed while you only meant to inspect the schema.
+
+**Backups and restores**
+
+- Render's Postgres page → **Backups** shows the automated snapshots and the
+  plan's retention window. Check it before you need it.
+- Test a restore: restore into a new database, point a throwaway service's
+  `DATABASE_URL` at it, and confirm `/api/dashboard/stats` returns the counts you
+  expect. A backup that has never been restored is not a backup.
+- Ad-hoc export before anything destructive:
+
+  ```bash
+  pg_dump "$DATABASE_URL" > aeronexus-$(date +%F).sql
+  ```
+
+**Migrations in this repo**
+
+`backend/migrations/` holds a single baseline revision
+(`b743bd28ffb2_baseline_schema_for_the_demo_dataset`) generated from the current
+models: `flask db upgrade` on an empty database yields exactly the 25 tables
+`db.create_all()` produces. It replaced two older revisions that described an
+earlier, larger schema and had never been applied, so an existing deployment
+that predates this change (created by `db.create_all()`, so it has tables but no
+`alembic_version`) should be `FLASK_APP=app flask db stamp head`-ed once rather
+than upgraded. Local development is unchanged: SQLite, migrated and seeded on
+first run; `python seed.py` re-creates the tables and stamps the same baseline,
+so `flask db upgrade` stays a no-op afterwards.
 
 ---
 
@@ -327,7 +364,9 @@ restart" caveat entirely. If the demo only needs to look right, SQLite is fine.
 2. Render → New + → Blueprint → pick the repo → Apply (or create the web
    service by hand with the table in §1b).
 3. Set `CORS_ORIGINS` to a placeholder now (`http://localhost:5173`); add
-   `GROQ_API_KEY` later if you want the LLM path.
+   `GROQ_API_KEY` later if you want the LLM path. If the demo state has to
+   survive a restart, create the Postgres instance and set `DATABASE_URL` now
+   (§6).
 4. Wait for the build; open `/api/health` and see `"status": "ok"`.
 5. Copy the Render URL.
 6. Vercel → Add New → Project → import the repo → **Root Directory `frontend`**,

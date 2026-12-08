@@ -33,13 +33,29 @@ def _port(default: int = 5000) -> int:
     return default
 
 
-def resolve_database_uri(uri: str) -> str:
-    """Make relative SQLite paths point at backend/, not Flask's instance/ dir.
+# Managed Postgres providers hand out `postgres://` or `postgresql://` URLs.
+# SQLAlchemy 2 needs the driver spelled out, and the driver this project ships
+# is psycopg 3, so both forms map onto `postgresql+psycopg://`.
+POSTGRES_PREFIXES = (
+    ("postgres://", "postgresql+psycopg://"),
+    ("postgresql://", "postgresql+psycopg://"),
+)
 
-    `sqlite:///aeronexus.db` is relative to the current working directory by
-    default, which would give seed.py and run.py two different databases
-    depending on where they were started from.
+
+def resolve_database_uri(uri: str) -> str:
+    """Normalise DATABASE_URL into a URI SQLAlchemy can use.
+
+    * `postgres://`/`postgresql://` become `postgresql+psycopg://`.
+    * A relative SQLite path is made absolute against backend/, because
+      `sqlite:///aeronexus.db` is otherwise relative to the current working
+      directory, which would give seed.py and run.py two different databases.
     """
+    uri = (uri or "").strip() or "sqlite:///aeronexus.db"
+
+    for prefix, replacement in POSTGRES_PREFIXES:
+        if uri.startswith(prefix):
+            return f"{replacement}{uri[len(prefix):]}"
+
     prefix = "sqlite:///"
     if uri.startswith(prefix) and ":memory:" not in uri:
         path = uri[len(prefix):]
@@ -60,8 +76,17 @@ class Config:
     SQLALCHEMY_DATABASE_URI = resolve_database_uri(
         os.getenv("DATABASE_URL", "sqlite:///aeronexus.db")
     )
+    IS_POSTGRES = SQLALCHEMY_DATABASE_URI.startswith("postgresql")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        # Managed Postgres drops idle connections; recycle before it does.
+        **(
+            {"pool_recycle": 300, "pool_size": 5, "max_overflow": 10}
+            if IS_POSTGRES
+            else {}
+        ),
+    }
 
     # Create + seed + verify the demo dataset on first boot when the database
     # is empty (Render's disk is ephemeral, so this runs after every redeploy).

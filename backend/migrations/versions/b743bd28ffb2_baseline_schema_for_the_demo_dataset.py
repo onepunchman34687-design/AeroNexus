@@ -1,8 +1,8 @@
-"""initial schema
+"""baseline schema for the demo dataset
 
-Revision ID: dde260ed67a3
+Revision ID: b743bd28ffb2
 Revises: 
-Create Date: 2026-12-06 16:20:17.114450
+Create Date: 2026-12-08 22:16:17.263292
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'dde260ed67a3'
+revision = 'b743bd28ffb2'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -27,32 +27,30 @@ def upgrade():
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
+    op.create_table('aircraft',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('tail_number', sa.String(length=20), nullable=False),
+    sa.Column('aircraft_type', sa.String(length=50), nullable=False),
+    sa.Column('airline_code', sa.String(length=10), nullable=True),
+    sa.Column('min_turnaround_minutes', sa.Integer(), nullable=False),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('tail_number')
+    )
     op.create_table('airlines',
     sa.Column('id', sa.Integer(), nullable=False),
-    sa.Column('iata_code', sa.String(length=3), nullable=False),
-    sa.Column('icao_code', sa.String(length=4), nullable=False),
+    sa.Column('iata_code', sa.String(length=10), nullable=False),
     sa.Column('name', sa.String(length=100), nullable=False),
-    sa.Column('country', sa.String(length=100), nullable=False),
     sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('iata_code'),
-    sa.UniqueConstraint('icao_code')
+    sa.UniqueConstraint('iata_code')
     )
     op.create_table('airports',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('airport_code', sa.String(length=10), nullable=False),
-    sa.Column('icao_code', sa.String(length=6), nullable=True),
     sa.Column('name', sa.String(length=100), nullable=False),
     sa.Column('city', sa.String(length=100), nullable=False),
     sa.Column('country', sa.String(length=100), nullable=False),
-    sa.Column('timezone_offset', sa.Float(), nullable=False),
-    sa.Column('latitude', sa.Float(), nullable=True),
-    sa.Column('longitude', sa.Float(), nullable=True),
-    sa.Column('terminals', sa.Integer(), nullable=False),
-    sa.Column('runway_count', sa.Integer(), nullable=False),
-    sa.Column('hub_airline_code', sa.String(length=3), nullable=True),
     sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('airport_code'),
-    sa.UniqueConstraint('icao_code')
+    sa.UniqueConstraint('airport_code')
     )
     op.create_table('crew',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -65,13 +63,6 @@ def upgrade():
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('crew_reference')
     )
-    op.create_table('delay_codes',
-    sa.Column('code', sa.Integer(), nullable=False),
-    sa.Column('letter', sa.String(length=2), nullable=True),
-    sa.Column('group_name', sa.String(length=80), nullable=False),
-    sa.Column('description', sa.String(length=300), nullable=False),
-    sa.PrimaryKeyConstraint('code')
-    )
     op.create_table('passengers',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('passenger_reference', sa.String(length=20), nullable=False),
@@ -80,15 +71,23 @@ def upgrade():
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('passenger_reference')
     )
-    op.create_table('aircraft',
+    op.create_table('baggage_belts',
     sa.Column('id', sa.Integer(), nullable=False),
-    sa.Column('tail_number', sa.String(length=20), nullable=False),
-    sa.Column('aircraft_type', sa.String(length=50), nullable=False),
-    sa.Column('min_turnaround_minutes', sa.Integer(), nullable=False),
-    sa.Column('airline_code', sa.String(length=3), nullable=True),
-    sa.ForeignKeyConstraint(['airline_code'], ['airlines.iata_code'], ),
-    sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('tail_number')
+    sa.Column('airport_id', sa.Integer(), nullable=False),
+    sa.Column('belt_code', sa.String(length=20), nullable=False),
+    sa.Column('status', sa.String(length=20), nullable=False),
+    sa.CheckConstraint("status IN ('available', 'occupied', 'maintenance', 'closed')", name='ck_baggage_belt_status'),
+    sa.ForeignKeyConstraint(['airport_id'], ['airports.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_table('check_in_counters',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('airport_id', sa.Integer(), nullable=False),
+    sa.Column('counter_code', sa.String(length=20), nullable=False),
+    sa.Column('status', sa.String(length=20), nullable=False),
+    sa.CheckConstraint("status IN ('available', 'occupied', 'maintenance', 'closed')", name='ck_checkin_counter_status'),
+    sa.ForeignKeyConstraint(['airport_id'], ['airports.id'], ),
+    sa.PrimaryKeyConstraint('id')
     )
     op.create_table('gates',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -101,10 +100,20 @@ def upgrade():
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('airport_id', 'gate_code', name='uq_gate_airport_code')
     )
+    op.create_table('boarding_bridges',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('gate_id', sa.Integer(), nullable=False),
+    sa.Column('bridge_code', sa.String(length=20), nullable=False),
+    sa.Column('status', sa.String(length=20), nullable=False),
+    sa.CheckConstraint("status IN ('available', 'occupied', 'maintenance', 'closed')", name='ck_boarding_bridge_status'),
+    sa.ForeignKeyConstraint(['gate_id'], ['gates.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
     op.create_table('flights',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('flight_number', sa.String(length=20), nullable=False),
     sa.Column('airline', sa.String(length=100), nullable=False),
+    sa.Column('airline_code', sa.String(length=10), nullable=True),
     sa.Column('airport_id', sa.Integer(), nullable=False),
     sa.Column('departure_airport', sa.String(length=10), nullable=False),
     sa.Column('arrival_airport', sa.String(length=10), nullable=False),
@@ -116,14 +125,8 @@ def upgrade():
     sa.Column('aircraft_id', sa.Integer(), nullable=True),
     sa.Column('status', sa.String(length=20), nullable=False),
     sa.Column('passenger_count', sa.Integer(), nullable=False),
-    sa.Column('airline_code', sa.String(length=3), nullable=True),
-    sa.Column('delay_code', sa.Integer(), nullable=True),
-    sa.Column('delay_code_letter', sa.String(length=2), nullable=True),
-    sa.Column('cancellation_cause', sa.String(length=40), nullable=True),
-    sa.Column('is_domestic', sa.Boolean(), nullable=True),
     sa.CheckConstraint("status IN ('scheduled', 'boarding', 'departed', 'arrived', 'delayed', 'cancelled')", name='ck_flight_status'),
     sa.ForeignKeyConstraint(['aircraft_id'], ['aircraft.id'], ),
-    sa.ForeignKeyConstraint(['airline_code'], ['airlines.iata_code'], ),
     sa.ForeignKeyConstraint(['airport_id'], ['airports.id'], ),
     sa.ForeignKeyConstraint(['gate_id'], ['gates.id'], ),
     sa.PrimaryKeyConstraint('id'),
@@ -177,29 +180,79 @@ def upgrade():
     sa.Column('delay_minutes', sa.Integer(), nullable=False),
     sa.Column('severity', sa.String(length=20), nullable=False),
     sa.Column('status', sa.String(length=20), nullable=False),
-    sa.Column('delay_code', sa.Integer(), nullable=True),
-    sa.Column('delay_code_letter', sa.String(length=2), nullable=True),
-    sa.Column('cancellation_cause', sa.String(length=40), nullable=True),
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['flight_id'], ['flights.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
+    op.create_table('turnaround_tasks',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('flight_id', sa.Integer(), nullable=False),
+    sa.Column('task_code', sa.String(length=20), nullable=False),
+    sa.Column('task_name', sa.String(length=100), nullable=False),
+    sa.Column('owner', sa.String(length=100), nullable=False),
+    sa.Column('target_time', sa.DateTime(), nullable=False),
+    sa.Column('actual_time', sa.DateTime(), nullable=True),
+    sa.Column('status', sa.String(length=20), nullable=False),
+    sa.Column('blocker', sa.String(length=200), nullable=True),
+    sa.Column('impact_minutes', sa.Integer(), nullable=False),
+    sa.CheckConstraint("status IN ('pending', 'in_progress', 'completed', 'blocked')", name='ck_turnaround_task_status'),
+    sa.ForeignKeyConstraint(['flight_id'], ['flights.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_table('baggage_recovery',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('bag_tag', sa.String(length=20), nullable=False),
+    sa.Column('transfer_id', sa.Integer(), nullable=True),
+    sa.Column('flight_id', sa.Integer(), nullable=True),
+    sa.Column('recovery_status', sa.String(length=20), nullable=False),
+    sa.Column('reason', sa.String(length=200), nullable=True),
+    sa.Column('action_description', sa.Text(), nullable=True),
+    sa.Column('assigned_staff', sa.String(length=100), nullable=True),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.Column('resolved_at', sa.DateTime(), nullable=True),
+    sa.CheckConstraint("recovery_status IN ('pending', 'in_progress', 'recovered', 'failed')", name='ck_baggage_recovery_status'),
+    sa.ForeignKeyConstraint(['flight_id'], ['flights.id'], ),
+    sa.ForeignKeyConstraint(['transfer_id'], ['baggage_transfers.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    with op.batch_alter_table('baggage_recovery', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_baggage_recovery_bag_tag'), ['bag_tag'], unique=False)
+
+    op.create_table('baggage_scans',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('bag_tag', sa.String(length=20), nullable=False),
+    sa.Column('booking_id', sa.Integer(), nullable=True),
+    sa.Column('flight_id', sa.Integer(), nullable=False),
+    sa.Column('scan_location', sa.String(length=20), nullable=False),
+    sa.Column('scan_time', sa.DateTime(), nullable=False),
+    sa.Column('terminal', sa.String(length=10), nullable=True),
+    sa.Column('belt_id', sa.Integer(), nullable=True),
+    sa.Column('scan_status', sa.String(length=20), nullable=False),
+    sa.Column('notes', sa.String(length=200), nullable=True),
+    sa.CheckConstraint("scan_location IN ('check_in', 'security', 'sort', 'hold', 'transfer', 'carousel', 'loaded')", name='ck_baggage_scan_location'),
+    sa.CheckConstraint("scan_status IN ('scanned', 'loaded', 'transferred', 'delivered', 'at_risk', 'missing')", name='ck_baggage_scan_status'),
+    sa.ForeignKeyConstraint(['belt_id'], ['baggage_belts.id'], ),
+    sa.ForeignKeyConstraint(['booking_id'], ['bookings.id'], ),
+    sa.ForeignKeyConstraint(['flight_id'], ['flights.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    with op.batch_alter_table('baggage_scans', schema=None) as batch_op:
+        batch_op.create_index(batch_op.f('ix_baggage_scans_bag_tag'), ['bag_tag'], unique=False)
+
     op.create_table('cancellations',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('disruption_id', sa.Integer(), nullable=False),
     sa.Column('flight_id', sa.Integer(), nullable=False),
-    sa.Column('cause_category', sa.String(length=40), nullable=False),
-    sa.Column('cause_code', sa.String(length=2), nullable=False),
+    sa.Column('cause_category', sa.String(length=100), nullable=False),
+    sa.Column('cause_code', sa.String(length=10), nullable=True),
     sa.Column('affected_passengers', sa.Integer(), nullable=False),
     sa.Column('identified_passengers', sa.Integer(), nullable=False),
     sa.Column('affected_bags', sa.Integer(), nullable=False),
     sa.Column('broken_rotation_json', sa.Text(), nullable=True),
     sa.Column('rebooking_json', sa.Text(), nullable=True),
-    sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.ForeignKeyConstraint(['disruption_id'], ['disruptions.id'], ),
     sa.ForeignKeyConstraint(['flight_id'], ['flights.id'], ),
-    sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('disruption_id')
+    sa.PrimaryKeyConstraint('id')
     )
     op.create_table('cascade_runs',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -294,17 +347,28 @@ def downgrade():
     op.drop_table('disruption_impacts')
     op.drop_table('cascade_runs')
     op.drop_table('cancellations')
+    with op.batch_alter_table('baggage_scans', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_baggage_scans_bag_tag'))
+
+    op.drop_table('baggage_scans')
+    with op.batch_alter_table('baggage_recovery', schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f('ix_baggage_recovery_bag_tag'))
+
+    op.drop_table('baggage_recovery')
+    op.drop_table('turnaround_tasks')
     op.drop_table('disruptions')
     op.drop_table('crew_assignments')
     op.drop_table('bookings')
     op.drop_table('baggage_transfers')
     op.drop_table('flights')
+    op.drop_table('boarding_bridges')
     op.drop_table('gates')
-    op.drop_table('aircraft')
+    op.drop_table('check_in_counters')
+    op.drop_table('baggage_belts')
     op.drop_table('passengers')
-    op.drop_table('delay_codes')
     op.drop_table('crew')
     op.drop_table('airports')
     op.drop_table('airlines')
+    op.drop_table('aircraft')
     op.drop_table('activity_log')
     # ### end Alembic commands ###
